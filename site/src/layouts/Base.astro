@@ -83,6 +83,24 @@ const gtm = !!GTM_ID && !noindex;
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
+          // Every click on an Amazon link (buy buttons, "Amazon" text links) becomes an "amazon_click" event, so
+          // GA4 can be compared with the clicks Amazon Associates reports. Middle clicks count too; the page itself
+          // stays open (the links open a new tab), so the event is sent before anything unloads.
+          (function () {
+            function onClick(e) {
+              if (e.type === 'auxclick' && e.button !== 1) return;
+              var a = e.target && e.target.closest ? e.target.closest('a[href*="amazon."]') : null;
+              if (!a) return;
+              var m = a.href.match(/\/dp\/([A-Z0-9]{10})/i);
+              dataLayer.push({
+                event: 'amazon_click',
+                asin: m ? m[1].toUpperCase() : '',
+                link_text: (a.textContent || '').replace(/[\s↗]+/g, ' ').trim().slice(0, 80),
+              });
+            }
+            document.addEventListener('click', onClick, true);
+            document.addEventListener('auxclick', onClick, true);
+          })();
         </script>
       </>
     )}
