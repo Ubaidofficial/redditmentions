@@ -89,7 +89,10 @@ const trend = recent
 const recentLine = recent
   ? `In the 12 months to ${monthYear(meta.comments_through)}, ${recent.share_positive}% of ${fmt(recent.redditors)} Redditors were positive, ${trend} the all-time ${p.share_positive}%.`
   : '';
-const withCounts = (items: any[]) => joinList(items.slice(0, 3).map((x: any) => `${phrase(x.title)} (${x.count} mentions)`));
+// Praised/criticised points are listed without their archived counts: those counts are not per product (the same
+// count recurs on several products of a category, and merged variants add theirs up), so they cannot be shown as a
+// number of mentions. The order still follows them.
+const pointList = (items: any[]) => joinList(items.slice(0, 3).map((x: any) => phrase(x.title)));
 
 // FAQ answers add facts the page does not already state in the same words (no copy of the summary above).
 const faqs = [
@@ -102,10 +105,10 @@ const faqs = [
       (p.first_date && p.last_date ? ` Comments counted run from ${monthYear(p.first_date)} to ${monthYear(p.last_date)}.` : ''),
   },
   ...(p.likes.length
-    ? [{ q: `What do Redditors like about the ${p.name}?`, a: `Redditors most often praise its ${withCounts(p.likes)}.` }]
+    ? [{ q: `What do Redditors like about the ${p.name}?`, a: `Redditors praise its ${pointList(p.likes)}.` }]
     : []),
   ...(p.dislikes.length
-    ? [{ q: `What are the common complaints about the ${p.name}?`, a: `The complaints that come up most are ${withCounts(p.dislikes)}.` }]
+    ? [{ q: `What are the common complaints about the ${p.name}?`, a: `The recurring complaints are ${pointList(p.dislikes)}.` }]
     : []),
   ...(subs.length
     ? [{
@@ -178,7 +181,7 @@ const jsonld = [
           {p.likes.length > 0
             ? <ul>{p.likes.map((l: any) => (
                 <li>
-                  <span>{l.title}</span><small>{l.count} mentions</small>
+                  <span>{l.title}</span>
                   {l.quote && <span class="pq"><q>{l.quote.text}</q> <a href={l.quote.url} rel="nofollow noopener" target="_blank">r/{l.quote.subreddit} ↗</a></span>}
                 </li>
               ))}</ul>
@@ -189,7 +192,7 @@ const jsonld = [
           {p.dislikes.length > 0
             ? <ul>{p.dislikes.map((d: any) => (
                 <li>
-                  <span>{d.title}</span><small>{d.count} mentions</small>
+                  <span>{d.title}</span>
                   {d.quote && <span class="pq"><q>{d.quote.text}</q> <a href={d.quote.url} rel="nofollow noopener" target="_blank">r/{d.quote.subreddit} ↗</a></span>}
                 </li>
               ))}</ul>
