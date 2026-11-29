@@ -4,7 +4,7 @@ import Base from '../../../layouts/Base.astro';
 import Sentiment from '../../../components/Sentiment.astro';
 import BuyButton from '../../../components/BuyButton.astro';
 import { firstFit, joinList, phrase, monthYear, longDate, searchName, shortVs } from '../../../lib/seo';
-import { isThinProduct, INDEXED_COMPARISONS } from '../../../lib/indexing.mjs';
+import { isIndexedComparison } from '../../../lib/indexing.mjs';
 import { SITE, AMAZON_TAG } from '../../../config';
 import { categories, getCategory, meta, modifiedOn } from '../../../lib/data';
 
@@ -135,7 +135,7 @@ const jsonld = [
     mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   },
 ];
-const noindexPage = !INDEXED_COMPARISONS.has(path) || isThinProduct(A) || isThinProduct(B);
+const noindexPage = !isIndexedComparison(cat, cmp);
 ---
 <Base title={title} description={description} jsonld={jsonld} noindexPage={noindexPage}>
   <div class="wrap">

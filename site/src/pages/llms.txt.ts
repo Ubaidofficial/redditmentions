@@ -3,7 +3,7 @@
 import type { APIRoute } from 'astro';
 import { SITE } from '../config';
 import { categories, getCategory, meta, usingFixture, modifiedOn } from '../lib/data';
-import { isThinProduct, INDEXED_COMPARISONS } from '../lib/indexing.mjs';
+import { isThinProduct, isIndexedComparison } from '../lib/indexing.mjs';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const abs = (path: string) => new URL(path, SITE.url).toString();
@@ -35,7 +35,7 @@ export const GET: APIRoute = () => {
   for (const c of categories) {
     const cat = getCategory(c.slug);
     const top = cat.products.filter((p: any) => !isThinProduct(p)).slice(0, 10);
-    const cmps = (cat.comparisons ?? []).filter((x: any) => INDEXED_COMPARISONS.has(`/${c.slug}/compare/${x.slug}/`));
+    const cmps = (cat.comparisons ?? []).filter((x: any) => isIndexedComparison(cat, x));
     if (!top.length && !cmps.length) continue;
     lines.push('', `## ${c.name}`, '');
     for (const p of top) {
