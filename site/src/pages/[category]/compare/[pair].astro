@@ -70,7 +70,8 @@ const description = firstFit(
 );
 
 const row = (label: string, a: any, b: any) => ({ label, a, b });
-const top = (list: any[]) => (list && list[0] ? `${list[0].title} (${list[0].count})` : '—');
+// Points without their archived counts, which are not per product (see [product].astro).
+const top = (list: any[]) => (list && list[0] ? list[0].title : '—');
 const subOf = (p: any) => (p.subreddits && p.subreddits[0] ? `r/${p.subreddits[0].name}` : '—');
 const allRows = [
   row(`Rank among ${cat.products.length} ${lower}`, `#${A.rank}`, `#${B.rank}`),
@@ -207,8 +208,8 @@ const noindexPage = !isIndexedComparison(cat, cmp);
             <h2>{p.name}: praised and criticised</h2>
             {p.likes.length || p.dislikes.length ? (
               <ul>
-                {p.likes.slice(0, 3).map((l: any) => <li><span><b class="up">Praised</b> {l.title}</span><small>{l.count} mentions</small></li>)}
-                {p.dislikes.slice(0, 3).map((d: any) => <li><span><b class="down">Criticised</b> {d.title}</span><small>{d.count} mentions</small></li>)}
+                {p.likes.slice(0, 3).map((l: any) => <li><span><b class="up">Praised</b> {l.title}</span></li>)}
+                {p.dislikes.slice(0, 3).map((d: any) => <li><span><b class="down">Criticised</b> {d.title}</span></li>)}
               </ul>
             ) : <p class="empty">No recurring points recorded.</p>}
           </div>

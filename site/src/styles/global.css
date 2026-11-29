@@ -206,7 +206,6 @@ p { text-wrap: pretty; margin: 0; }
 .pair .good h2 { border-bottom-color: var(--pos); } .pair .bad h2 { border-bottom-color: var(--neg); }
 .pair ul { list-style: none; margin: 0; padding: 0; }
 .pair li { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; padding: 15px 0; border-bottom: 1px solid var(--rule); font-size: 17px; line-height: 1.4; }
-.pair li small { color: var(--ink-3); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pair .empty { padding: 15px 0; color: var(--ink-3); }
 @media (max-width: 760px) { .pair { grid-template-columns: 1fr; gap: 40px; margin-top: 48px; } }
 .receipts { margin-top: 80px; }
