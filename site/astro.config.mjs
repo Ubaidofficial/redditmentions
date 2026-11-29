@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { isThinProduct, INDEXED_COMPARISONS } from './src/lib/indexing.mjs';
+import { isThinProduct, isIndexedComparison } from './src/lib/indexing.mjs';
 
 // Staged indexing: only these URLs go in the sitemap, a few at a time, so each batch can be crawled and indexed
 // before the next is added. To list every page, set SITEMAP_ALLOWLIST to null.
@@ -80,13 +80,18 @@ const SITEMAP_ALLOWLIST = new Set(
 );
 
 // Thin product pages (see src/lib/indexing.mjs) never go in the sitemap, even if listed above or the list is null.
+// Comparison pages go in only when isIndexedComparison allows it, the same test that sets their robots tag.
 const THIN = new Set();
+const INDEXABLE_COMPARISONS = new Set();
 const GEN = new URL('./src/data/generated/', import.meta.url);
 if (existsSync(GEN)) {
   for (const f of readdirSync(GEN)) {
     if (!f.endsWith('.json') || f === 'categories.json' || f === 'page_dates.json' || f.endsWith('.comparisons.json')) continue;
     const cat = JSON.parse(readFileSync(new URL(f, GEN), 'utf8'));
     for (const p of cat.products ?? []) if (isThinProduct(p)) THIN.add(`${SITE_URL}/${cat.slug}/${p.slug}/`);
+    for (const cmp of cat.comparisons ?? []) {
+      if (isIndexedComparison(cat, cmp)) INDEXABLE_COMPARISONS.add(`/${cat.slug}/compare/${cmp.slug}/`);
+    }
   }
 }
 // The day each page's content last changed (scripts/build_site_data.py), used as the sitemap's <lastmod>.
@@ -100,9 +105,9 @@ const withLastmod = (item) => {
 
 const inSitemap = (page) => {
   if (THIN.has(page)) return false;
-  // Comparison pages: only the released ones.
+  // Comparison pages: only the released ones that pass isIndexedComparison.
   const path = page.replace(SITE_URL, '');
-  if (/^\/[^/]+\/compare\//.test(path)) return INDEXED_COMPARISONS.has(path);
+  if (/^\/[^/]+\/compare\//.test(path)) return INDEXABLE_COMPARISONS.has(path);
   return SITEMAP_ALLOWLIST === null || SITEMAP_ALLOWLIST.has(page);
 };
 

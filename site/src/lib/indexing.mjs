@@ -11,8 +11,26 @@ export function isThinProduct(p) {
   return (p.opinions ?? 0) < MIN_REDDITORS_TO_INDEX || (p.quotes?.length ?? 0) < MIN_QUOTES_TO_INDEX;
 }
 
-// Comparison pages ("X vs Y") are released in batches like the rest of the site: only the pairs listed here are
-// indexable and go in the sitemap; every other comparison page is built with "noindex, follow".
+/**
+ * Fewest quotes of Redditors comparing the two products ("What Redditors said comparing them") for a comparison page
+ * to be indexed. Without them the page mostly repeats the two product pages. Basis (Search Console URL inspection,
+ * 2026-11-28): every indexed comparison had 3 or more; three of the four "Crawled - currently not indexed" had 0-1.
+ */
+export const MIN_COMPARISON_QUOTES_TO_INDEX = 3;
+
+/** Whether a comparison page may be indexed and listed in the sitemap. `cat` is a category's generated data. */
+export function isIndexedComparison(cat, cmp) {
+  if (!INDEXED_COMPARISONS.has(`/${cat.slug}/compare/${cmp.slug}/`)) return false;
+  if ((cmp.quotes?.length ?? 0) < MIN_COMPARISON_QUOTES_TO_INDEX) return false;
+  const product = (slug) => cat.products.find((p) => p.slug === slug);
+  const a = product(cmp.a);
+  const b = product(cmp.b);
+  return !!a && !!b && !isThinProduct(a) && !isThinProduct(b);
+}
+
+// Comparison pages ("X vs Y") are released in batches like the rest of the site: only the pairs listed here can be
+// indexed and go in the sitemap, and then only while they pass isIndexedComparison (enough comparing quotes, no thin
+// product). Every other comparison page is built with "noindex, follow".
 // Paths look like '/robot-vacuums/compare/dreame-l40-vs-roborock-s8/'.
 export const INDEXED_COMPARISONS = new Set([
   // Batch 1 (2026-11-25): pairs with at least one indexed product, real head-to-head evidence and under 70% shared
@@ -24,6 +42,8 @@ export const INDEXED_COMPARISONS = new Set([
   '/robot-vacuums/compare/dreame-l40-vs-mova-p10-pro-ultra/', // 34
   // Batch 2 (2026-11-25): every other comparison with measurable search demand (OpenSEO keyword metrics, US,
   // monthly searches for the short form people type) and two indexable products.
+  // Held back by MIN_COMPARISON_QUOTES_TO_INDEX as of 2026-11-29 (0-1 comparing quotes): 255 vs 965, 245 vs 955,
+  // 245 vs 965 and Odyssey G9 G95C vs Neo G9 G95NC. They come back on their own if the data gains quotes.
   '/fitness-trackers/compare/garmin-forerunner-955-vs-garmin-forerunner-965/', // "forerunner 955 vs 965" ~250
   '/fitness-trackers/compare/garmin-forerunner-255-vs-garmin-forerunner-965/', // ~20
   '/fitness-trackers/compare/garmin-forerunner-245-vs-garmin-forerunner-955/', // ~20
