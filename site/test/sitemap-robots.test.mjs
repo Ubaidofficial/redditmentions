@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITEMAP_RULES_CHANGED } from '../src/lib/indexing.mjs';
 
 const SITE_URL = 'https://askthesubs.com';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -70,5 +71,19 @@ test('each sitemap URL carries the lastmod recorded for its content', () => {
   for (const [url, lastmod] of sitemapEntries()) {
     const expected = dates[new URL(url).pathname] ?? null;
     assert.equal(lastmod, expected, `${url}: <lastmod> ${lastmod}, page_dates.json says ${expected}`);
+  }
+});
+
+test('sitemap index dates each sitemap by its newest page or the last indexing-rule change, whichever is later', () => {
+  const index = readFileSync(join(DIST, 'sitemap-index.xml'), 'utf8');
+  const entries = [...index.matchAll(/<sitemap>([\s\S]*?)<\/sitemap>/g)];
+  assert.ok(entries.length > 0, 'sitemap-index.xml lists no sitemaps');
+  for (const [, body] of entries) {
+    const loc = body.match(/<loc>([^<]+)<\/loc>/)[1];
+    const lastmod = body.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]?.slice(0, 10);
+    const xml = readFileSync(join(DIST, new URL(loc).pathname), 'utf8');
+    const pageDates = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1].slice(0, 10));
+    const expected = [...pageDates, SITEMAP_RULES_CHANGED].sort().at(-1);
+    assert.equal(lastmod, expected, `${loc}: index <lastmod> ${lastmod}, expected ${expected}`);
   }
 });
