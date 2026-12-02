@@ -1,5 +1,7 @@
 // Which pages search engines may index. Used by the pages (robots meta tag) and by astro.config.mjs (sitemap),
-// so the two can never disagree. Thin pages are still built and linked; they carry "noindex, follow".
+// so the two can never disagree: a page is in the sitemap exactly when it renders "index". Thin pages are still
+// built and linked; they carry "noindex, follow" and stay out of the sitemap. test/sitemap-robots.test.mjs checks
+// the built site against this rule.
 
 /** Fewest Redditors for a product page to be indexed. */
 export const MIN_REDDITORS_TO_INDEX = 40;
@@ -63,3 +65,24 @@ export const INDEXED_COMPARISONS = new Set([
   '/baby-strollers/compare/bob-gear-revolution-vs-thule-urban-glide/', // ~10
   '/baby-strollers/compare/bugaboo-butterfly-series-vs-bugaboo-fox-5-renew/', // ~10
 ]);
+
+/**
+ * Whether the page at `path` (e.g. '/robot-vacuums/roborock-s8/') may be indexed, which is also whether it goes in
+ * the sitemap. `getCategory(slug)` returns a category's generated data, or undefined if `slug` is not a category.
+ * Product and comparison pages follow isThinProduct and isIndexedComparison, the same tests their templates use for
+ * the robots tag; every other page (home, category rankings, about, contact, methodology) is indexable.
+ */
+export function isIndexablePath(path, getCategory) {
+  const parts = path.split('/').filter(Boolean);
+  const cat = parts.length >= 2 ? getCategory(parts[0]) : undefined;
+  if (!cat) return true;
+  if (parts.length === 3 && parts[1] === 'compare') {
+    const cmp = (cat.comparisons ?? []).find((c) => c.slug === parts[2]);
+    return !!cmp && isIndexedComparison(cat, cmp);
+  }
+  if (parts.length === 2) {
+    const p = cat.products.find((x) => x.slug === parts[1]);
+    return !!p && !isThinProduct(p);
+  }
+  return true;
+}

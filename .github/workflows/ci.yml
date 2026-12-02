@@ -27,5 +27,7 @@ jobs:
         run: npm run build
         env:
           PUBLIC_PRODUCT_IMAGES: 'true'
+      - name: Sitemap and robots tags agree
+        run: npm test
       - name: Check Amazon links
         run: npm run check:amazon

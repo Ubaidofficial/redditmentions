@@ -1,0 +1,74 @@
+// Checks the built site (run `npm run build` first): the sitemap lists exactly the pages whose robots meta tag says
+// "index", and each listed URL carries the <lastmod> recorded for it in page_dates.json. See src/lib/indexing.mjs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SITE_URL = 'https://askthesubs.com';
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+const DATES = fileURLToPath(new URL('../src/data/generated/page_dates.json', import.meta.url));
+
+function htmlPages(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...htmlPages(full));
+    else if (name === 'index.html') out.push(full);
+  }
+  return out;
+}
+
+function sitemapEntries() {
+  const index = readFileSync(join(DIST, 'sitemap-index.xml'), 'utf8');
+  const entries = new Map();
+  for (const [, loc] of index.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const xml = readFileSync(join(DIST, new URL(loc).pathname), 'utf8');
+    for (const [, body] of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+      const url = body.match(/<loc>([^<]+)<\/loc>/)[1];
+      const lastmod = body.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]?.slice(0, 10) ?? null; // date part
+      assert.ok(!entries.has(url), `listed twice in the sitemap: ${url}`);
+      entries.set(url, lastmod);
+    }
+  }
+  return entries;
+}
+
+function robotsByUrl() {
+  const robots = new Map();
+  for (const file of htmlPages(DIST)) {
+    const html = readFileSync(file, 'utf8');
+    const tags = [...html.matchAll(/<meta name="robots" content="([^"]*)"/g)];
+    const path = '/' + relative(DIST, file).split(sep).slice(0, -1).map((s) => s + '/').join('');
+    assert.equal(tags.length, 1, `${path} should have exactly one robots meta tag, has ${tags.length}`);
+    robots.set(SITE_URL + path, tags[0][1]);
+  }
+  return robots;
+}
+
+test('built site exists', () => {
+  assert.ok(existsSync(join(DIST, 'sitemap-index.xml')), 'dist/sitemap-index.xml is missing: run `npm run build` first');
+});
+
+test('sitemap lists exactly the pages whose robots meta says index', () => {
+  const sitemap = sitemapEntries();
+  const robots = robotsByUrl();
+  const indexable = [...robots].filter(([, c]) => /(^|,)\s*index\b/.test(c)).map(([u]) => u);
+  const missing = indexable.filter((u) => !sitemap.has(u));
+  const extra = [...sitemap.keys()].filter((u) => !indexable.includes(u));
+  assert.deepEqual(missing, [], `pages rendered "index" but missing from the sitemap:\n${missing.join('\n')}`);
+  assert.deepEqual(extra, [], `sitemap URLs that are not built or not rendered "index":\n${extra.join('\n')}`);
+  // Everything left out must say noindex, not just be absent.
+  for (const [url, content] of robots) {
+    if (!sitemap.has(url)) assert.match(content, /noindex/, `${url} is not in the sitemap but is not noindex`);
+  }
+});
+
+test('each sitemap URL carries the lastmod recorded for its content', () => {
+  const dates = existsSync(DATES) ? JSON.parse(readFileSync(DATES, 'utf8')) : {};
+  for (const [url, lastmod] of sitemapEntries()) {
+    const expected = dates[new URL(url).pathname] ?? null;
+    assert.equal(lastmod, expected, `${url}: <lastmod> ${lastmod}, page_dates.json says ${expected}`);
+  }
+});
