@@ -1,5 +1,10 @@
 # Deploys askthesubs.com on every push to main (including merged pull requests), and on demand from the Actions tab.
 # Needs the repository secret CLOUDFLARE_API_TOKEN (a Cloudflare API token with "Edit Cloudflare Workers" permission).
+# Runs on the self-hosted runner on our VPS (labels: self-hosted, askthesubs-deploy); set it up with
+# scripts/setup-vps-runner.sh. The site is still served by Cloudflare: the VPS only builds and uploads it. If the
+# runner is offline, deploys wait in the queue until it is back (or change runs-on to ubuntu-latest to deploy now).
+# Only pushes to main and manual runs use this runner; pull-request checks (ci.yml) stay on GitHub's runners, so
+# code from forks never runs on the VPS.
 name: Deploy
 
 on:
@@ -17,7 +22,8 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, askthesubs-deploy]
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: site

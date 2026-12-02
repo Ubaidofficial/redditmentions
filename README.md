@@ -210,6 +210,14 @@ Publishing is automatic (GitHub Actions, `.github/workflows/`):
   requests opened by Claude merge themselves once that check passes (auto-merge).
 - **Every push to `main`**, including a merged pull request, builds and deploys the site to Cloudflare (`Deploy`
   workflow). It refuses to deploy without the real data, because the sample-data build is set to noindex.
+  This job runs on our own VPS (a self-hosted runner with the label `askthesubs-deploy`); the site itself is still
+  served by Cloudflare. Pull-request checks stay on GitHub's runners, so code from forks never runs on the VPS.
+
+**Setting up the VPS runner** (once, or again after rebuilding the server): in GitHub, open Settings > Actions >
+Runners > New self-hosted runner and copy the registration token, then on the VPS run
+`sudo bash scripts/setup-vps-runner.sh <TOKEN>`. It installs the runner as a systemd service under its own
+`ghrunner` user. If the runner is offline, deploys wait in the queue until it is back; to deploy without it, change
+`runs-on` in `.github/workflows/deploy.yml` back to `ubuntu-latest`, or use `./scripts/publish.sh`.
 
 The generated data (`site/src/data/generated/`) and `site/public/_redirects` are committed to the repository, so the
 workflows can build the real site. They only change when you rebuild them on your Mac, after editing
