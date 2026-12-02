@@ -154,7 +154,11 @@ Environment variables (set in `site/.env` or the build environment):
 
 ## Indexing and comparison pages
 
-`site/src/lib/indexing.mjs` decides which pages search engines may index, for both the page tags and the sitemap:
+`site/src/lib/indexing.mjs` decides which pages search engines may index, for both the page tags and the sitemap (`isIndexablePath`).
+The sitemap lists exactly the pages rendered `index`, and every page left out is `noindex`; there is no separate
+sitemap allowlist, so to hold a page back from search, make it `noindex` here. `cd site && npm run build && npm test`
+checks the built site against this rule.
+
 
 - **Thin product pages** (fewer than 40 Redditors, or fewer than 3 usable quotes) are built and linked but carry
   `noindex, follow` and never go in the sitemap. Change the thresholds there.
