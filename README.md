@@ -177,6 +177,8 @@ checks the built site against this rule.
   sitemap's `<lastmod>`, the "Updated" line on ranking, product and comparison pages, and `dateModified` in structured
   data. Search engines ignore `<lastmod>` when it is just the build date, which is why it is not used. Template-only
   changes do not move the dates. Pages with no recorded date (for example `/contact/`) get no `<lastmod>`.
+  The sitemap index dates the sitemap by its newest page date or `SITEMAP_RULES_CHANGED` in
+  `site/src/lib/indexing.mjs`, whichever is later: update that date when a rule change adds or drops sitemap pages.
 - **Structured data.** `site/src/layouts/Base.astro` puts one connected graph on every page (Organization, WebSite and the
   page itself with its date). Pages add their own FAQ, breadcrumb and item-list nodes through the `jsonld` prop and set
   `pageType` (`CollectionPage` for rankings, `AboutPage`, `ContactPage`). There is deliberately no `Product` /

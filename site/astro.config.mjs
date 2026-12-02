@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { loadEnv } from 'vite';
-import { isIndexablePath } from './src/lib/indexing.mjs';
+import { isIndexablePath, SITEMAP_RULES_CHANGED } from './src/lib/indexing.mjs';
 
 const SITE_URL = 'https://askthesubs.com';
 
@@ -35,10 +35,31 @@ const withLastmod = (item) => {
 
 const inSitemap = (page) => !SITE_NOINDEX && isIndexablePath(new URL(page).pathname, (slug) => CATEGORIES.get(slug));
 
+// @astrojs/sitemap dates each sitemap in sitemap-index.xml by the newest <lastmod> inside it. That misses changes to
+// which pages are listed (a rule change in indexing.mjs adds or drops pages without changing any page's date), so
+// after the build, each index entry gets the later of that date and SITEMAP_RULES_CHANGED.
+const sitemapIndexLastmod = {
+  name: 'sitemap-index-lastmod',
+  hooks: {
+    'astro:build:done': ({ dir }) => {
+      const file = new URL('sitemap-index.xml', dir);
+      if (!existsSync(file)) return;
+      const rules = new Date(SITEMAP_RULES_CHANGED + 'T00:00:00.000Z');
+      const xml = readFileSync(file, 'utf8').replace(/<sitemap>([\s\S]*?)<\/sitemap>/g, (entry, body) => {
+        const current = body.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+        if (current && new Date(current) >= rules) return entry;
+        const loc = body.match(/<loc>[^<]+<\/loc>/)[0];
+        return `<sitemap>${loc}<lastmod>${rules.toISOString()}</lastmod></sitemap>`;
+      });
+      writeFileSync(file, xml);
+    },
+  },
+};
+
 // Fully static site: no adapter needed. Cloudflare Workers serves ./dist (see wrangler.jsonc).
 export default defineConfig({
   site: SITE_URL,
   output: 'static',
   trailingSlash: 'always',
-  integrations: [sitemap({ filter: inSitemap, serialize: withLastmod })],
+  integrations: [sitemap({ filter: inSitemap, serialize: withLastmod }), sitemapIndexLastmod],
 });

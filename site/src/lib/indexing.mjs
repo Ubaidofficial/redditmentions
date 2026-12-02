@@ -3,6 +3,14 @@
 // built and linked; they carry "noindex, follow" and stay out of the sitemap. test/sitemap-robots.test.mjs checks
 // the built site against this rule.
 
+/**
+ * The day the indexing rules in this file (thresholds, INDEXED_COMPARISONS, isIndexablePath) last changed which pages
+ * are listed in the sitemap. The sitemap index's <lastmod> is the later of this and the newest page date in the
+ * sitemap, because a rule change alters the sitemap without changing any page's content (and so any page date).
+ * Update it whenever a change here adds pages to the sitemap or removes them.
+ */
+export const SITEMAP_RULES_CHANGED = '2026-12-02'; // Issue #24: every indexable product page listed.
+
 /** Fewest Redditors for a product page to be indexed. */
 export const MIN_REDDITORS_TO_INDEX = 40;
 /** Fewest usable quotes for a product page to be indexed. */
