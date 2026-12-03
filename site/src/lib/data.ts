@@ -1,6 +1,8 @@
 // Reads the generated data (site/src/data/generated/*.json, built from your own machine by
 // scripts/build_site_data.py). If it is missing, falls back to a clearly marked fixture so the
 // site still builds for development. Fixture builds are never indexable.
+import { lastModified } from './page-dates.mjs';
+
 const generated = import.meta.glob('../data/generated/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 const fixture = import.meta.glob('../data/fixture/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 
@@ -26,7 +28,7 @@ export function getCategory(slug: string): any {
 const datesKey = Object.keys(files).find((k) => k.endsWith('/page_dates.json'));
 export const pageDates: Record<string, string> = datesKey ? files[datesKey] : {};
 
-/** "YYYY-MM-DD" the page at this path last changed, or null if unknown. */
+/** "YYYY-MM-DD" the page at this path last changed (data or template, see page-dates.mjs), or null if unknown. */
 export function modifiedOn(path: string): string | null {
-  return pageDates[path] ?? null;
+  return lastModified(path, pageDates);
 }

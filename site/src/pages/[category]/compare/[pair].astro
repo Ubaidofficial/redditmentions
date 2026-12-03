@@ -90,9 +90,10 @@ const allRows = [
 const rows = allRows.filter((r) => !(r.a === '—' && r.b === '—'));
 const hasPoints = [A, B].some((p: any) => p.likes.length || p.dislikes.length);
 
-// Other comparisons for either product (internal links that differ from page to page).
+// Other comparisons for either product (internal links that differ from page to page), indexable ones only.
 const others = cat.comparisons
   .filter((x: any) => x.slug !== cmp.slug && (x.a === A.slug || x.b === A.slug || x.a === B.slug || x.b === B.slug))
+  .filter((x: any) => isIndexedComparison(cat, x))
   .slice(0, 6);
 const nameOf = (s: string) => bySlug(s)?.name ?? s;
 

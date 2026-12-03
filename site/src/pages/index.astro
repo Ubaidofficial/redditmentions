@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import CategoryCard from '../components/CategoryCard.astro';
 import { SITE, AMAZON_TAG } from '../config';
-import { categories, meta } from '../lib/data';
+import { categories, meta, getCategory } from '../lib/data';
+import { isThinProduct } from '../lib/indexing.mjs';
 import { firstFit, joinList } from '../lib/seo';
 
 const stats = meta.stats ?? {
@@ -11,6 +12,12 @@ const stats = meta.stats ?? {
   subreddits: null,
 };
 const fmt = (n: number) => n.toLocaleString('en-US');
+// The top three indexable products of every category, so the home page (the page search engines crawl most) links
+// straight to product pages rather than only to the category rankings.
+const topPicks = categories.map((c: any) => ({
+  c,
+  products: getCategory(c.slug).products.filter((p: any) => !isThinProduct(p)).slice(0, 3),
+})).filter((g: any) => g.products.length > 0);
 
 const faqs = [
   {
@@ -118,6 +125,27 @@ const jsonld = [
         <a href="/methodology/">Read the full method and its limits</a>.
       </p>
     </section>
+
+    {topPicks.length > 0 && (
+      <section class="section" aria-labelledby="picks-h">
+        <div class="section-head"><h2 id="picks-h">Top picks by category</h2><span class="kicker">Ranked by Redditors</span></div>
+        <div class="picks-grid">
+          {topPicks.map((g: any) => (
+            <div class="picks">
+              <h3><a href={`/${g.c.slug}/`}>{g.c.name}</a></h3>
+              <ol class="threads">
+                {g.products.map((p: any) => (
+                  <li>
+                    <a href={`/${g.c.slug}/${p.slug}/`}>{p.name}</a>
+                    <small class="num">#{p.rank} · {p.share_positive}% positive · {fmt(p.opinions)} Redditors</small>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
 
     <section class="section">
       <div class="section-head"><h2>The evidence</h2><span class="kicker">So far</span></div>

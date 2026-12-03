@@ -3,6 +3,7 @@ import sitemap from '@astrojs/sitemap';
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { loadEnv } from 'vite';
 import { isIndexablePath, SITEMAP_RULES_CHANGED } from './src/lib/indexing.mjs';
+import { lastModified } from './src/lib/page-dates.mjs';
 
 const SITE_URL = 'https://askthesubs.com';
 
@@ -24,12 +25,13 @@ if (existsSync(GEN)) {
 const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'PUBLIC_');
 const SITE_NOINDEX = (process.env.PUBLIC_NOINDEX ?? env.PUBLIC_NOINDEX) === 'true' || CATEGORIES.size === 0;
 
-// The day each page's content last changed (scripts/build_site_data.py), used as the sitemap's <lastmod>.
-// Pages with no recorded date get no <lastmod> rather than the build date, which search engines learn to ignore.
+// The day each page's content last changed (its data, from scripts/build_site_data.py, or a template change recorded
+// in src/lib/page-dates.mjs), used as the sitemap's <lastmod>. Pages with no recorded date get no <lastmod> rather than
+// the build date, which search engines learn to ignore.
 const DATES_FILE = new URL('page_dates.json', GEN);
 const PAGE_DATES = existsSync(DATES_FILE) ? JSON.parse(readFileSync(DATES_FILE, 'utf8')) : {};
 const withLastmod = (item) => {
-  const date = PAGE_DATES[new URL(item.url).pathname];
+  const date = lastModified(new URL(item.url).pathname, PAGE_DATES);
   return date ? { ...item, lastmod: date } : item;
 };
 

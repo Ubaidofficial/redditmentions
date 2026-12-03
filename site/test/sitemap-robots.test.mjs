@@ -1,11 +1,13 @@
 // Checks the built site (run `npm run build` first): the sitemap lists exactly the pages whose robots meta tag says
-// "index", and each listed URL carries the <lastmod> recorded for it in page_dates.json. See src/lib/indexing.mjs.
+// "index", and each listed URL carries the <lastmod> recorded for it (page_dates.json, or a later template change in
+// src/lib/page-dates.mjs). See src/lib/indexing.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITEMAP_RULES_CHANGED } from '../src/lib/indexing.mjs';
+import { lastModified } from '../src/lib/page-dates.mjs';
 
 const SITE_URL = 'https://askthesubs.com';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -69,8 +71,8 @@ test('sitemap lists exactly the pages whose robots meta says index', () => {
 test('each sitemap URL carries the lastmod recorded for its content', () => {
   const dates = existsSync(DATES) ? JSON.parse(readFileSync(DATES, 'utf8')) : {};
   for (const [url, lastmod] of sitemapEntries()) {
-    const expected = dates[new URL(url).pathname] ?? null;
-    assert.equal(lastmod, expected, `${url}: <lastmod> ${lastmod}, page_dates.json says ${expected}`);
+    const expected = lastModified(new URL(url).pathname, dates);
+    assert.equal(lastmod, expected, `${url}: <lastmod> ${lastmod}, page_dates.json and page-dates.mjs say ${expected}`);
   }
 });
 
