@@ -9,6 +9,7 @@ import { evidence } from '../../lib/format';
 import { firstFit, joinList, dataYear, monthYear, longDate, topSubreddits } from '../../lib/seo';
 import { SITE, SHOW_IMAGES, AMAZON_TAG, SEARCH_NAMES } from '../../config';
 import { categories, getCategory, meta, modifiedOn } from '../../lib/data';
+import { isIndexedComparison } from '../../lib/indexing.mjs';
 
 export function getStaticPaths() {
   return categories.map((c: any) => ({ params: { category: c.slug } }));
@@ -31,6 +32,8 @@ const crowd = products
   .sort((a, b) => b.share_positive - a.share_positive || b.opinions - a.opinions)[0];
 if (crowd) picks.push({ label: 'Crowd favourite', p: crowd, note: 'Highest approval with 100+ Redditors' });
 const totalOpinions = products.reduce((n: number, p: any) => n + p.opinions, 0);
+// Comparison pages linked from here: only the indexable ones (the rest are built "noindex" and not linked).
+const comparisons = (cat.comparisons ?? []).filter((x: any) => isIndexedComparison(cat, x));
 
 // Brand leaderboard: every product's opinions pooled by brand.
 const brandMap = new Map<string, any>();
@@ -247,11 +250,11 @@ const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort()
       </section>
     )}
 
-    {(cat.comparisons ?? []).length > 0 && (
+    {comparisons.length > 0 && (
       <section class="recent-top" aria-labelledby="cmp-h">
-        <div class="section-head"><h2 id="cmp-h">Most compared {lower} on Reddit</h2><span class="kicker">{cat.comparisons.length} comparisons</span></div>
+        <div class="section-head"><h2 id="cmp-h">Most compared {lower} on Reddit</h2><span class="kicker">{comparisons.length} {comparisons.length === 1 ? 'comparison' : 'comparisons'}</span></div>
         <ol class="threads">
-          {cat.comparisons.slice(0, 6).map((x: any) => (
+          {comparisons.slice(0, 6).map((x: any) => (
             <li>
               <a href={`/${cat.slug}/compare/${x.slug}/`}>{products.find((q: any) => q.slug === x.a)?.name} vs {products.find((q: any) => q.slug === x.b)?.name}</a>
               <small class="num">{fmt(x.shared_redditors)} Redditors discussed both · {fmt(x.shared_threads)} shared threads</small>

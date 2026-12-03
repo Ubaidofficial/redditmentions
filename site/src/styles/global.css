@@ -585,6 +585,22 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 .years thead th { font: 600 11.5px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 .years tbody th { font-weight: 600; }
 .years td:last-child { width: 40%; }
+.picks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 24px; }
+.picks h3 { font: 400 26px/1.15 var(--serif); letter-spacing: -.01em; margin: 0; }
+.picks h3 a { text-decoration: none; }
+.picks h3 a:hover { color: var(--orange); }
+.picks .threads { margin-top: 10px; }
+@media (max-width: 960px) { .picks-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .picks-grid { grid-template-columns: 1fr; gap: 32px; } }
+.near-wrap { max-width: 100%; overflow-x: auto; }
+.near { max-width: none; }
+.near th[scope="row"] { font-weight: 550; }
+.near th[scope="row"] a { text-decoration: none; }
+.near th[scope="row"] a:hover { color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
+.years.near td:last-child { width: auto; }
+.near tr.me th, .near tr.me td { background: var(--paper-2); }
+.near td.opt { color: var(--ink-2); font-size: 14px; }
+@media (max-width: 720px) { .near .opt { display: none; } }
 .ybar { display: block; height: 10px; background: var(--neu); border-radius: 2px; overflow: hidden; }
 .ybar i { display: block; height: 100%; background: var(--pos); }
 .howline { margin-top: 40px; font-size: 14.5px; color: var(--ink-3); max-width: 720px; }

@@ -8,7 +8,7 @@ import { evidence } from '../../lib/format';
 import { firstFit, joinList, phrase, monthYear, longDate, searchName } from '../../lib/seo';
 import { SITE, SHOW_IMAGES, AMAZON_TAG } from '../../config';
 import { categories, getCategory, meta, modifiedOn } from '../../lib/data';
-import { isThinProduct } from '../../lib/indexing.mjs';
+import { isThinProduct, isIndexedComparison } from '../../lib/indexing.mjs';
 
 export function getStaticPaths() {
   return categories.flatMap((c: any) =>
@@ -19,20 +19,41 @@ export function getStaticPaths() {
 const { category, product } = Astro.params;
 const cat = getCategory(category as string);
 const p = cat.products.find((x: any) => x.slug === product);
-// Neighbours in the ranking (the products just above and below), so every page links somewhere different.
-const others = [...cat.products]
-  .filter((x: any) => x.slug !== product)
-  .sort((a: any, b: any) => Math.abs(a.rank - p.rank) - Math.abs(b.rank - p.rank) || a.rank - b.rank)
-  .slice(0, 3)
-  .sort((a: any, b: any) => a.rank - b.rank);
+// Links to other products go to indexable ones only: thin pages are "noindex", so linking them spends the link (and a
+// crawl) on a page that cannot rank.
+const byRank = (a: any, b: any) => a.rank - b.rank;
+const listed = cat.products.filter((x: any) => x.slug !== product && !isThinProduct(x));
+// Neighbours in the ranking (the products just above and below), so every page links somewhere different and every
+// indexable product is reachable from the ones ranked next to it.
+const closest = [...listed].sort((a: any, b: any) => Math.abs(a.rank - p.rank) - Math.abs(b.rank - p.rank) || a.rank - b.rank);
+const others = closest.slice(0, 3).sort(byRank); // the FAQ's alternatives
+const near = closest.slice(0, 6).sort(byRank); // the "How it compares" table
+const nearSlugs = new Set(near.map((x: any) => x.slug));
+// The category's best-ranked products not already in the table, so every product page also links to the top of the ranking.
+const topList = listed.filter((x: any) => !nearSlugs.has(x.slug)).sort(byRank).slice(0, 10);
+// "How it compares": this product against the ones ranked nearest, with a sentence stating where it stands among them.
+const tableRows = [p, ...near].sort(byRank);
+// Where this product stands among the rows on one measure: "highest", "third-highest", "joint lowest"...
+const ORDINALS = ['second', 'third', 'fourth', 'fifth', 'sixth'];
+const place = (value: (x: any) => number) => {
+  const higher = tableRows.filter((x: any) => value(x) > value(p)).length;
+  const tied = tableRows.filter((x: any) => x.slug !== p.slug && value(x) === value(p)).length;
+  const joint = tied ? 'joint ' : '';
+  if (higher === 0) return `${joint}highest`;
+  if (higher + tied + 1 === tableRows.length) return `${joint}lowest`;
+  return `${joint}${ORDINALS[higher - 1]}-highest`;
+};
+const bestLiked = [...tableRows].sort((a: any, b: any) => b.share_positive - a.share_positive || b.opinions - a.opinions)[0];
+const mostDiscussedNear = [...tableRows].sort((a: any, b: any) => b.opinions - a.opinions || a.rank - b.rank)[0];
 // Newer data fields (older builds and the sample fixture may not have them).
 const subs: any[] = p.subreddits ?? [];
 const threads: any[] = p.threads ?? [];
 const timeline: any[] = p.timeline ?? [];
 const recent: any = p.recent ?? null;
 const maxYear = Math.max(1, ...timeline.map((t: any) => t.redditors));
-// Comparisons Reddit actually makes with this product (only pairs with real head-to-head evidence exist).
-const compares = (cat.comparisons ?? []).filter((x: any) => x.a === p.slug || x.b === p.slug);
+// Comparisons Reddit actually makes with this product, linked only when the comparison page is indexable (enough
+// head-to-head quotes, see isIndexedComparison); the others stay built as "noindex" pages but are not linked.
+const compares = (cat.comparisons ?? []).filter((x: any) => (x.a === p.slug || x.b === p.slug) && isIndexedComparison(cat, x));
 const nameOf = (slug: string) => cat.products.find((x: any) => x.slug === slug)?.name ?? slug;
 const quotes = [
   ...p.quotes.filter((q: any) => q.sentiment === 'positive'),
@@ -46,6 +67,13 @@ const like = p.likes[0] ? phrase(p.likes[0].title) : null;
 const dislike = p.dislikes[0] ? phrase(p.dislikes[0].title) : null;
 const likesText = p.likes.slice(0, 3).map((l: any) => phrase(l.title));
 const dislikesText = p.dislikes.slice(0, 3).map((d: any) => phrase(d.title));
+const compareLine = near.length
+  ? `Against the ${near.length} ${lower} ranked nearest, the ${p.name} has the ${place((x) => x.share_positive)} approval ` +
+    `(${p.share_positive}% positive) and the ${place((x) => x.opinions)} number of Redditors (${fmt(p.opinions)}).` +
+    (bestLiked.slug !== p.slug && bestLiked.share_positive > p.share_positive ? ` The best liked of the group is the ${bestLiked.name} (${bestLiked.share_positive}% positive).` : '') +
+    (mostDiscussedNear.slug !== p.slug && mostDiscussedNear.opinions > p.opinions ? ` The most discussed is the ${mostDiscussedNear.name} (${fmt(mostDiscussedNear.opinions)} Redditors).` : '')
+  : '';
+const firstPoint = (items: any[]) => (items[0] ? phrase(items[0].title) : '—');
 
 // Search snippet. Keyword research (Nov 2026): most searches are the bare product name ("garmin forerunner 165"),
 // then "<product> review", then "<product> reddit". So the title starts with the name as people type it (no
@@ -262,6 +290,42 @@ const jsonld = [
       </section>
     )}
 
+    {near.length > 0 && (
+      <section class="where" aria-labelledby="near-h">
+        <div class="section-head"><h2 id="near-h">How the {p.name} compares</h2><span class="kicker">Ranked nearest</span></div>
+        <p class="recent">{compareLine}</p>
+        <div class="near-wrap">
+          <table class="years near">
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Product</th>
+                <th scope="col">Score</th>
+                <th scope="col">Positive</th>
+                <th scope="col">Redditors</th>
+                <th scope="col" class="opt">Most praised for</th>
+                <th scope="col" class="opt">Main complaint</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tableRows.map((o: any) => (
+                <tr class={o.slug === p.slug ? 'me' : ''}>
+                  <td class="num">#{o.rank}</td>
+                  <th scope="row">{o.slug === p.slug ? <span aria-current="page">{o.name}</span> : <a href={`/${cat.slug}/${o.slug}/`}>{o.name}</a>}</th>
+                  <td class="num">{o.score}</td>
+                  <td class="num">{o.share_positive}%</td>
+                  <td class="num">{fmt(o.opinions)}</td>
+                  <td class="opt">{firstPoint(o.likes)}</td>
+                  <td class="opt">{firstPoint(o.dislikes)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="sources-note">The products ranked just above and below the {p.name} with enough Redditors to rank, from the same one-vote-per-Redditor count. Praise and complaints are each product's most frequent point.</p>
+      </section>
+    )}
+
     {compares.length > 0 && (
       <section class="where" aria-labelledby="cmp-h">
         <div class="section-head"><h2 id="cmp-h">{p.name} vs other {lower}</h2><span class="kicker">Compared on Reddit</span></div>
@@ -307,21 +371,17 @@ const jsonld = [
       </div>
     </section>
 
-    {others.length > 0 && (
-      <section class="related">
-        <div class="section-head"><h2 style="font:400 clamp(32px,4vw,48px)/1.05 var(--serif);letter-spacing:-.02em">Ranked near the {p.name}</h2><a class="textlink" href={`/${cat.slug}/`}>All {cat.products.length} {lower}</a></div>
-        <div class="answer" style="border-top:0">
-          {others.map((o: any) => (
-            <a href={`/${cat.slug}/${o.slug}/`} class={SHOW_IMAGES ? 'with-thumb' : ''}>
-              {SHOW_IMAGES && <Thumb name={o.name} image={o.image} category={cat.slug} size="md" />}
-              <span class="txt">
-                <span class="kicker">No. {o.rank}</span>
-                <span class="nm">{o.name}</span>
-                <span class="m num">{o.share_positive}% positive · {fmt(o.opinions)} Redditors</span>
-              </span>
-            </a>
+    {topList.length > 0 && (
+      <section class="recent-top" aria-labelledby="top-h">
+        <div class="section-head"><h2 id="top-h">Top-ranked {lower} on Reddit</h2><a class="textlink" href={`/${cat.slug}/`}>All {cat.products.length} {lower}</a></div>
+        <ol class="threads">
+          {topList.map((o: any) => (
+            <li>
+              <a href={`/${cat.slug}/${o.slug}/`}>{o.name}</a>
+              <small class="num">#{o.rank} · {o.share_positive}% positive · {fmt(o.opinions)} Redditors</small>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
     )}
   </div>
