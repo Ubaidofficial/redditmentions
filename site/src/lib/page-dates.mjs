@@ -9,13 +9,22 @@
 /** Day a template change last substantially changed every page of this kind ("YYYY-MM-DD"). */
 export const TEMPLATE_CHANGED = {
   home: '2026-12-03', // Top picks from every category (links to 18 product pages).
-  product: '2026-12-03', // "How it compares" table against the products ranked nearest, and the category's top 10.
+  // "What are the best X on Reddit?" top 5 with reasons, "Best X for <topic>" picks with quotes, links into the other rankings.
+  category: '2026-12-05',
+  // Earlier (2026-12-03): "How it compares" table and the category's top 10. Now: "vs other products" with the quotes
+  // of Redditors comparing them.
+  product: '2026-12-05',
+  comparison: '2026-12-05', // "Which should you pick?", praise and complaints with their quotes, opinion over time.
 };
 
-/** "home", "product" or "comparison" for a site path; null for a category or a standalone page (about, contact...). */
+// Top-level pages that are not categories.
+const STANDALONE = new Set(['about', 'contact', 'methodology', '404']);
+
+/** "home", "category", "product" or "comparison" for a site path; null for a standalone page (about, contact...). */
 export function pageKind(path) {
   const parts = path.split('/').filter(Boolean);
   if (parts.length === 0) return 'home';
+  if (parts.length === 1) return STANDALONE.has(parts[0]) ? null : 'category';
   if (parts.length === 3 && parts[1] === 'compare') return 'comparison';
   if (parts.length === 2) return 'product';
   return null;

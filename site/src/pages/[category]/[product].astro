@@ -53,8 +53,31 @@ const recent: any = p.recent ?? null;
 const maxYear = Math.max(1, ...timeline.map((t: any) => t.redditors));
 // Comparisons Reddit actually makes with this product, linked only when the comparison page is indexable (enough
 // head-to-head quotes, see isIndexedComparison); the others stay built as "noindex" pages but are not linked.
-const compares = (cat.comparisons ?? []).filter((x: any) => (x.a === p.slug || x.b === p.slug) && isIndexedComparison(cat, x));
 const nameOf = (slug: string) => cat.products.find((x: any) => x.slug === slug)?.name ?? slug;
+// "vs other products": every comparison Reddit makes with this product that has something to show (an indexable
+// comparison page, or quotes of Redditors comparing the two), with up to 2 of those quotes and the head-to-head count.
+// Quotes already shown elsewhere on the page are skipped. The link goes to the comparison page when it is indexable,
+// else to the other product's page when that is indexable, else nowhere.
+const shownQuotes = new Set(
+  [...p.quotes.map((q: any) => q.url), ...p.likes.map((l: any) => l.quote?.url), ...p.dislikes.map((d: any) => d.quote?.url)].filter(Boolean),
+);
+const vsList = (cat.comparisons ?? [])
+  .filter((x: any) => x.a === p.slug || x.b === p.slug)
+  .map((x: any) => {
+    const o = cat.products.find((y: any) => y.slug === (x.a === p.slug ? x.b : x.a));
+    const quotes = (x.quotes ?? [])
+      .filter((q: any) => !shownQuotes.has(q.url))
+      .sort((a: any, b: any) => Number(b.about === p.slug) - Number(a.about === p.slug))
+      .slice(0, 2);
+    const indexed = isIndexedComparison(cat, x);
+    const href = indexed ? `/${cat.slug}/compare/${x.slug}/` : o && !isThinProduct(o) ? `/${cat.slug}/${o.slug}/` : null;
+    const prefMe = x.h2h?.prefer?.[p.slug] ?? 0;
+    const prefOther = o ? x.h2h?.prefer?.[o.slug] ?? 0 : 0;
+    return { x, o, quotes, indexed, href, prefMe, prefOther };
+  })
+  .filter((v: any) => v.o && (v.indexed || v.quotes.length))
+  .sort((a: any, b: any) => Number(b.indexed) - Number(a.indexed) || b.quotes.length - a.quotes.length || b.x.shared_redditors - a.x.shared_redditors)
+  .slice(0, 6);
 const quotes = [
   ...p.quotes.filter((q: any) => q.sentiment === 'positive'),
   ...p.quotes.filter((q: any) => q.sentiment === 'negative'),
@@ -144,6 +167,16 @@ const faqs = [
         a:
           `Mostly in ${joinList(subs.slice(0, 3).map((x: any) => `r/${x.name} (${fmt(x.redditors)} Redditors)`))}.` +
           (threads[0] ? ` The thread with the most Redditors counted is “${threads[0].title}” in r/${threads[0].subreddit}.` : ''),
+      }]
+    : []),
+  ...(vsList.length
+    ? [{
+        q: `What do Redditors compare the ${p.name} with?`,
+        a:
+          `Most often with ${joinList(vsList.slice(0, 3).map((v: any) => `the ${v.o.name} (${fmt(v.x.shared_redditors)} Redditors discussed both)`))}.` +
+          (vsList[0].prefMe + vsList[0].prefOther > 0
+            ? ` Against the ${vsList[0].o.name}, ${fmt(vsList[0].prefMe)} liked the ${p.name} but not the ${vsList[0].o.name}, and ${fmt(vsList[0].prefOther)} the reverse.`
+            : ''),
       }]
     : []),
   ...(others.length
@@ -326,20 +359,28 @@ const jsonld = [
       </section>
     )}
 
-    {compares.length > 0 && (
+    {vsList.length > 0 && (
       <section class="where" aria-labelledby="cmp-h">
-        <div class="section-head"><h2 id="cmp-h">{p.name} vs other {lower}</h2><span class="kicker">Compared on Reddit</span></div>
-        <ul class="threads">
-          {compares.map((x: any) => {
-            const other = x.a === p.slug ? x.b : x.a;
-            return (
-              <li>
-                <a href={`/${cat.slug}/compare/${x.slug}/`}>{p.name} vs {nameOf(other)}</a>
-                <small class="num">{fmt(x.shared_redditors)} Redditors discussed both · {fmt(x.shared_threads)} shared threads</small>
-              </li>
-            );
-          })}
+        <div class="section-head"><h2 id="cmp-h">{p.name} vs other {lower}: what Redditors said</h2><span class="kicker">Compared on Reddit</span></div>
+        <ul class="threads vs-quotes">
+          {vsList.map((v: any) => (
+            <li>
+              {v.href ? <a href={v.href}>{p.name} vs {v.o.name}</a> : <span>{p.name} vs {v.o.name}</span>}
+              <small class="num">
+                {fmt(v.x.shared_redditors)} Redditors discussed both · {fmt(v.x.shared_threads)} shared threads
+                {v.prefMe + v.prefOther > 0 && <> · {fmt(v.prefMe)} liked the {p.name} but not the other, {fmt(v.prefOther)} the reverse</>}
+                {' '}· the {v.o.name} is #{v.o.rank}, {v.o.share_positive}% positive
+              </small>
+              {v.quotes.map((q: any) => (
+                <span class={`pq ${q.sentiment === 'negative' ? 'neg' : 'pos'}`}>
+                  <q>{q.text}</q>{' '}
+                  <span class="qmeta">{q.sentiment === 'negative' ? 'Negative' : 'Positive'} about the {nameOf(q.about)} · r/{q.subreddit} · {q.date} · <a href={q.url} rel="nofollow noopener" target="_blank">Original comment ↗</a></span>
+                </span>
+              ))}
+            </li>
+          ))}
         </ul>
+        <p class="sources-note">Products Reddit compares with the {p.name} most, from threads where both come up. "Liked one but not the other" counts Redditors who discussed both and were positive about only one.</p>
       </section>
     )}
 

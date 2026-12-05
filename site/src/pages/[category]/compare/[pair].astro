@@ -3,7 +3,8 @@
 import Base from '../../../layouts/Base.astro';
 import Sentiment from '../../../components/Sentiment.astro';
 import BuyButton from '../../../components/BuyButton.astro';
-import { firstFit, joinList, phrase, monthYear, longDate, searchName, shortVs } from '../../../lib/seo';
+import { firstFit, joinList, phrase, monthYear, longDate, searchName, shortVs, clip } from '../../../lib/seo';
+import { themeSplit, praisedFor } from '../../../lib/themes';
 import { isIndexedComparison } from '../../../lib/indexing.mjs';
 import { SITE, AMAZON_TAG } from '../../../config';
 import { categories, getCategory, meta, modifiedOn } from '../../../lib/data';
@@ -97,6 +98,29 @@ const others = cat.comparisons
   .slice(0, 6);
 const nameOf = (s: string) => bySlug(s)?.name ?? s;
 
+// "Which should you pick?": the topics (battery life, noise cancelling...) Redditors praise one product for and not
+// the other, from each product's most-praised points (src/lib/themes.ts), plus each one's main complaint.
+const split = themeSplit(cat.slug, A, B);
+const pickLine = (P: any, Q: any, only: any[]) =>
+  only.length
+    ? `Pick the ${P.name} if ${joinList(only.map((t) => t.label))} ${only.length > 1 ? 'matter' : 'matters'} most to you: Redditors praise it for ${joinList(only.map((t) => phrase(praisedFor(P, t).title)))}, which ${only.length > 1 ? 'are' : 'is'} not among the ${Q.name}'s most-praised points.`
+    : '';
+// Shown under the "Pick the X for" lists (which already say what is in pickLine); the FAQ answer gets all of it.
+const chooseNote = [
+  split.both.length ? `Both are praised for ${joinList(split.both.map((t) => t.label))}.` : '',
+  A.dislikes[0] && B.dislikes[0]
+    ? `The main complaint about the ${A.name} is ${phrase(A.dislikes[0].title)}; about the ${B.name}, ${phrase(B.dislikes[0].title)}.`
+    : '',
+].filter(Boolean).join(' ');
+const choose = [pickLine(A, B, split.onlyA), pickLine(B, A, split.onlyB), chooseNote].filter(Boolean).join(' ');
+const hasChoice = split.onlyA.length + split.onlyB.length + split.both.length > 0;
+
+// Opinion over time, side by side: one row per year either product has (years with under 5 Redditors are not in the data).
+const yearsA = new Map((A.timeline ?? []).map((t: any) => [t.year, t]));
+const yearsB = new Map((B.timeline ?? []).map((t: any) => [t.year, t]));
+const years = [...new Set([...yearsA.keys(), ...yearsB.keys()])].sort();
+const yearCell = (t: any) => (t ? `${t.share_positive}% of ${fmt(t.redditors)}` : '—');
+
 const faqs = [
   {
     q: `Is the ${A.name} better than the ${B.name}, according to Reddit?`,
@@ -113,6 +137,9 @@ const faqs = [
       (A.dislikes[0] ? ` The ${A.name}'s most common complaint is ${phrase(A.dislikes[0].title)}.` : '') +
       (B.dislikes[0] ? ` The ${B.name}'s is ${phrase(B.dislikes[0].title)}.` : ''),
   },
+  ...(hasChoice
+    ? [{ q: `Should I get the ${A.name} or the ${B.name}?`, a: choose }]
+    : []),
   ...(cmp.threads.length
     ? [{
         q: `Where do Redditors compare the ${A.name} and the ${B.name}?`,
@@ -174,6 +201,24 @@ const noindexPage = !isIndexedComparison(cat, cmp);
       </div>
     </section>
 
+    {hasChoice && (
+      <section class="section">
+        <div class="section-head"><h2>Which should you pick?</h2><span class="kicker">From what Redditors praise</span></div>
+        <div class="choose">
+          {[[A, split.onlyA], [B, split.onlyB]].map(([P, only]: any) => (
+            <div>
+              <p class="h2h-name">Pick the <a href={`/${cat.slug}/${P.slug}/`}>{P.name}</a> for</p>
+              {only.length ? (
+                <ul>{only.map((t: any) => <li><b>{t.label[0].toUpperCase() + t.label.slice(1)}</b><span>“{praisedFor(P, t).title}”</span></li>)}</ul>
+              ) : <p class="empty">No praise point the other lacks.</p>}
+            </div>
+          ))}
+        </div>
+        {chooseNote && <p class="recent">{chooseNote}</p>}
+        <p class="sources-note">Topics are grouped from the wording of each product's most-praised points on Reddit, so treat this as a guide and read the quotes below.</p>
+      </section>
+    )}
+
     <section class="section">
       <div class="section-head"><h2>Redditors who discussed both</h2><span class="kicker num">{fmt(shared)} people</span></div>
       <div class="vs-h2h">
@@ -209,12 +254,37 @@ const noindexPage = !isIndexedComparison(cat, cmp);
             <h2>{p.name}: praised and criticised</h2>
             {p.likes.length || p.dislikes.length ? (
               <ul>
-                {p.likes.slice(0, 3).map((l: any) => <li><span><b class="up">Praised</b> {l.title}</span></li>)}
-                {p.dislikes.slice(0, 3).map((d: any) => <li><span><b class="down">Criticised</b> {d.title}</span></li>)}
+                {p.likes.slice(0, 3).map((l: any) => (
+                  <li>
+                    <span><b class="up">Praised</b> {l.title}</span>
+                    {l.quote && <span class="pq"><q>{clip(l.quote.text, 220)}</q> <a href={l.quote.url} rel="nofollow noopener" target="_blank">r/{l.quote.subreddit} ↗</a></span>}
+                  </li>
+                ))}
+                {p.dislikes.slice(0, 3).map((d: any) => (
+                  <li class="bad">
+                    <span><b class="down">Criticised</b> {d.title}</span>
+                    {d.quote && <span class="pq"><q>{clip(d.quote.text, 220)}</q> <a href={d.quote.url} rel="nofollow noopener" target="_blank">r/{d.quote.subreddit} ↗</a></span>}
+                  </li>
+                ))}
               </ul>
             ) : <p class="empty">No recurring points recorded.</p>}
           </div>
         ))}
+      </section>
+    )}
+
+    {years.length >= 2 && (
+      <section class="over-time">
+        <div class="section-head"><h2>Opinion over time</h2><span class="kicker">Positive share, one vote per Redditor per year</span></div>
+        <table class="years">
+          <thead><tr><th scope="col">Year</th><th scope="col">{A.name}</th><th scope="col">{B.name}</th></tr></thead>
+          <tbody>
+            {years.map((y: any) => (
+              <tr><th scope="row" class="num">{y}</th><td class="num">{yearCell(yearsA.get(y))}</td><td class="num">{yearCell(yearsB.get(y))}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="sources-note">Share of Redditors positive that year, out of how many gave an opinion. Years with fewer than 5 Redditors are left out (—).</p>
       </section>
     )}
 

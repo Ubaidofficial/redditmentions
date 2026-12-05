@@ -77,12 +77,29 @@ const gtm = !!GTM_ID && !noindex;
     </script>
     {gtm && (
       <>
-        <!-- Google Tag Manager -->
-        <script is:inline async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}></script>
-        <script is:inline>
+        <!-- Google Tag Manager, not loaded for automated browsers (see the comment below) -->
+        <script is:inline data-gtm={GTM_ID}>
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
+          // Automated browsers run this page too (search-engine renderers, SEO crawlers, uptime and screenshot tools).
+          // GA4's own bot filter missed most of them: on 2 Dec 2026 about 900 sessions with 0-1% engagement came from
+          // datacenter cities with an 800x600 or 1024x1024 screen, the sizes headless Chrome and some crawlers report and
+          // no real display has. Skip Tag Manager for those, for browsers that say they are automated
+          // (navigator.webdriver) and for crawler user agents, so analytics counts people.
+          (function (gtmId) {
+            var n = navigator, s = window.screen || {};
+            var bot =
+              n.webdriver === true ||
+              /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|inspectiontool|bingpreview|ahrefs|semrush|mj12|bytespider|petal|yandex/i.test(n.userAgent || '') ||
+              (s.width === 800 && s.height === 600) ||
+              (s.width === 1024 && s.height === 1024);
+            if (bot) return;
+            var g = document.createElement('script');
+            g.async = true;
+            g.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtmId);
+            document.head.appendChild(g);
+          })(document.currentScript.dataset.gtm);
           // Every click on an Amazon link (buy buttons, "Amazon" text links) becomes an "amazon_click" event, so
           // GA4 can be compared with the clicks Amazon Associates reports. Middle clicks count too; the page itself
           // stays open (the links open a new tab), so the event is sent before anything unloads.

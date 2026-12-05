@@ -638,3 +638,28 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
   .vs-table { font-size: 14px; }
   .vs-table tbody th { width: 34%; }
 }
+
+/* ---- answer sections (category "best on Reddit" + "best for"), comparison quotes, "which should you pick" ---- */
+.threads li .why { font: 400 15px/1.5 var(--sans); color: var(--ink-2); }
+.threads.best li a .num { color: var(--orange); margin-right: 4px; }
+.threads li .kicker { font: 600 12px/1.2 var(--sans); margin-bottom: 2px; }
+.threads li .pq { display: block; margin: 6px 0 2px; padding-left: 12px; border-left: 2px solid var(--pos); font: 400 14.5px/1.5 var(--sans); color: var(--ink-2); }
+.threads li .pq.neg { border-left-color: var(--neg); }
+.threads li .pq q { quotes: "\201C" "\201D"; }
+.threads li .pq a, .threads li small a { font: inherit; color: var(--ink-3); text-decoration: underline; text-underline-offset: 2px; }
+.threads li .pq a:hover, .threads li small a:hover { color: var(--orange); }
+.threads li .qmeta { display: block; font: 450 12.5px/1.4 var(--sans); color: var(--ink-3); margin-top: 2px; }
+.threads li small.also { margin-top: 4px; }
+.threads.xlinks { margin-top: 28px; }
+.pair li.bad .pq { border-left-color: var(--neg); }
+.pair li:not(.bad) .pq { border-left-color: var(--pos); }
+.choose { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 14px 0 18px; }
+.choose .h2h-name { font: 400 24px/1.2 var(--serif); margin: 0 0 6px; }
+.choose .h2h-name a { text-decoration: none; }
+.choose .h2h-name a:hover { color: var(--orange); }
+.choose ul { list-style: none; margin: 0; padding: 0; }
+.choose li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.choose li b { font-weight: 600; }
+.choose li span { font-size: 14.5px; color: var(--ink-3); }
+.choose .empty { color: var(--ink-3); padding: 10px 0; }
+@media (max-width: 760px) { .choose { grid-template-columns: 1fr; gap: 24px; } }
