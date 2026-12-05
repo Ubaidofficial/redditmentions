@@ -17,6 +17,8 @@ export const SITE = {
 // products in that ranking are running watches.
 export const SEARCH_NAMES: Record<string, string> = {
   'fitness-trackers': 'Fitness Trackers & Running Watches',
+  // Search Console (Dec 2026): "best stroller reddit" (no "baby") is the category's main query, at position ~9.
+  'baby-strollers': 'Strollers',
 };
 
 // The Amazon Associates tag lives in one place (affiliate-tag.mjs); there is deliberately no environment override, so a stray
