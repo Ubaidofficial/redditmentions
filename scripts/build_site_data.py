@@ -194,7 +194,7 @@ plus se s x xl one two black white red blue grey gray silver green pink wireless
 headphones buds noise cancelling canceling anc robot vacuum vacuums cleaner cleaners mop mopping self empty emptying base
 station cordless corded stick upright canister bagless bagged handheld stroller strollers pram jogging travel system
 lightweight double twin single monitor monitors gaming curved ultrawide inch hz hdr oled led ips qd smart watch watches
-tracker trackers fitness gps band sport active complete""".split())
+tracker trackers fitness gps band sport active complete premium""".split())
 
 
 def product_terms(brand, names):
@@ -308,22 +308,48 @@ def name_words(p):
     return {t for t in norm(p["name"]).split() if t not in set(norm(p.get("brand") or "").split()) and t not in STOP}
 
 
-def names_other(text, other_only, shared_base):
+def name_seq(p):
+    """name_words in name order ("Garmin Instinct 2" -> ["instinct", "2"])."""
+    brand = set(norm(p.get("brand") or "").split())
+    return [t for t in norm(p["name"]).split() if t not in brand and t not in STOP]
+
+
+def _weak(t):
+    """Too short or common to identify a product alone: "2", "pro", "nc" (but not "aer" or "955")."""
+    return (t.isdigit() and len(t) <= 2) or len(t) <= 2 or t in GENERIC
+
+
+def names_other(text, other_only, shared_base, other_seq=()):
     """True if a comment names the other product: one of the words only the other product's name has, plus (when
-    the two share a model line, like 'liberty') a word of that line, so 'pro' alone is not enough."""
-    words = set(norm(text).split())
-    if not words & other_only:
+    the two share a model line, like 'liberty') a word of that line, so 'pro' alone is not enough. A short or generic
+    word counts only right after the word before it in the other product's name ("instinct 2", "4 pro"; a digit may
+    carry one letter, "instinct 2s"), so "Instinct 3 ... Apple Watch Ultra 2" does not name the Instinct 2.
+    Mirrors namesOther in site/src/lib/clean.mjs."""
+    seq = list(other_seq)
+    words = norm(text).split()
+    wset = set(words)
+    hit = False
+    for t in other_only:
+        if not _weak(t):
+            hit = t in wset
+        elif t in seq and seq.index(t) > 0:
+            prev = seq[seq.index(t) - 1]
+            same = (lambda w: w == t or re.fullmatch(re.escape(t) + "[a-z]", w)) if t.isdigit() else (lambda w: w == t)
+            hit = any(words[k - 1] == prev and same(words[k]) for k in range(1, len(words)))
+        if hit:
+            break
+    if not hit:
         return False
     base = {w for w in shared_base if not w.isdigit() and len(w) >= 3}
-    return not base or bool(words & base)
+    return not base or bool(wset & base)
 
 
-def comparative_quotes(g, other_only, shared_base, about_slug, limit):
+def comparative_quotes(g, other_only, shared_base, about_slug, limit, other_seq=()):
     """Quotes from one product's opinions that also name the other product."""
     if not other_only:
         return []
     clean = lambda t: t.rstrip().endswith((".", "!", "?", '"', "'", ")", "\u201d"))
-    pool = sorted((q for q in g["quotes"] if q[2] in ("positive", "negative") and names_other(q[3], other_only, shared_base)),
+    pool = sorted((q for q in g["quotes"] if q[2] in ("positive", "negative") and names_other(q[3], other_only, shared_base, other_seq)),
                   key=lambda q: (not clean(q[3]), -q[0], -len(q[3])))
     out, seen_u, seen_t = [], set(), set()
     for spec, user, sent, text, sub, date, url, thread in pool:
@@ -362,8 +388,8 @@ def build_comparisons(ranked):
         A, B = ranked[i], ranked[j]
         ga, gb = A["_g"], B["_g"]
         wa, wb = name_words(A), name_words(B)
-        quotes = (comparative_quotes(ga, wb - wa, wa & wb, A["slug"], 3)
-                  + comparative_quotes(gb, wa - wb, wa & wb, B["slug"], 3))
+        quotes = (comparative_quotes(ga, wb - wa, wa & wb, A["slug"], 3, name_seq(B))
+                  + comparative_quotes(gb, wa - wb, wa & wb, B["slug"], 3, name_seq(A)))
         seen = set()
         quotes = [q for q in quotes if not (q["text"].lower() in seen or seen.add(q["text"].lower()))]
         # A page needs real comparative evidence: quotes that name both, or a solid shared audience.

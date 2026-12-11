@@ -11,10 +11,12 @@ export const TEMPLATE_CHANGED = {
   home: '2026-12-03', // Top picks from every category (links to 18 product pages).
   // "What are the best X on Reddit?" top 5 with reasons, "Best X for <topic>" picks with quotes, links into the other rankings.
   category: '2026-12-05',
-  // Earlier (2026-12-03): "How it compares" table and the category's top 10. Now: "vs other products" with the quotes
-  // of Redditors comparing them.
-  product: '2026-12-05',
-  comparison: '2026-12-05', // "Which should you pick?", praise and complaints with their quotes, opinion over time.
+  // 2026-12-03: "How it compares" table and the category's top 10. 2026-12-05: "vs other products" with the quotes of Redditors comparing them. 2026-12-11: quotes shared with other
+  // products' pages and quotes repeated within the page removed (src/lib/clean.mjs).
+  product: '2026-12-11',
+  // 2026-12-05: "Which should you pick?", praise and complaints with their quotes, opinion over time. 2026-12-11:
+  // "What Redditors said comparing them" keeps only comments that name both products.
+  comparison: '2026-12-11',
 };
 
 // Top-level pages that are not categories.

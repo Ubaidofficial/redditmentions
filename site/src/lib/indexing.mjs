@@ -9,7 +9,9 @@
  * sitemap, because a rule change alters the sitemap without changing any page's content (and so any page date).
  * Update it whenever a change here adds pages to the sitemap or removes them.
  */
-export const SITEMAP_RULES_CHANGED = '2026-12-02'; // Issue #24: every indexable product page listed.
+// 2026-12-11: quotes repeated across products and comparison quotes that do not name both products are removed
+// (src/lib/clean.mjs), so pages left without enough quotes of their own drop out. Before: 2026-12-02, issue #24.
+export const SITEMAP_RULES_CHANGED = '2026-12-11';
 
 /** Fewest Redditors for a product page to be indexed. */
 export const MIN_REDDITORS_TO_INDEX = 40;

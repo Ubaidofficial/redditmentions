@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { loadEnv } from 'vite';
 import { isIndexablePath, SITEMAP_RULES_CHANGED } from './src/lib/indexing.mjs';
 import { lastModified } from './src/lib/page-dates.mjs';
+import { cleanCategory } from './src/lib/clean.mjs';
 
 const SITE_URL = 'https://askthesubs.com';
 
@@ -17,7 +18,7 @@ if (existsSync(GEN)) {
   for (const f of readdirSync(GEN)) {
     if (!f.endsWith('.json') || f === 'categories.json' || f === 'page_dates.json' || f.endsWith('.comparisons.json')) continue;
     const cat = JSON.parse(readFileSync(new URL(f, GEN), 'utf8'));
-    if (cat.slug && Array.isArray(cat.products)) CATEGORIES.set(cat.slug, cat);
+    if (cat.slug && Array.isArray(cat.products)) CATEGORIES.set(cat.slug, cleanCategory(cat));
   }
 }
 // Pages built with "noindex,nofollow" everywhere (PUBLIC_NOINDEX=true, or the sample fixture when there is no

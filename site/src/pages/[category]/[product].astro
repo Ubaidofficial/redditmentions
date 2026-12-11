@@ -77,11 +77,23 @@ const vsList = (cat.comparisons ?? [])
   })
   .filter((v: any) => v.o && (v.indexed || v.quotes.length))
   .sort((a: any, b: any) => Number(b.indexed) - Number(a.indexed) || b.quotes.length - a.quotes.length || b.x.shared_redditors - a.x.shared_redditors)
+  // A comment naming several rivals is shown under the first of them only, so no quote appears twice on the page.
+  .map((v: any) => {
+    const quotes = v.quotes.filter((q: any) => !shownQuotes.has(q.url));
+    quotes.forEach((q: any) => shownQuotes.add(q.url));
+    return { ...v, quotes };
+  })
+  .filter((v: any) => v.indexed || v.quotes.length)
   .slice(0, 6);
+// The receipts leave out quotes already shown under a praised or criticised point, so no comment appears twice.
+// One excerpt per comment: two excerpts of the same comment are both linked to it, which reads as padding.
+const pointQuotes = new Set([...p.likes, ...p.dislikes].map((x: any) => x.quote?.url).filter(Boolean));
+const fresh = (q: any) => !pointQuotes.has(q.url) && (pointQuotes.add(q.url), true);
 const quotes = [
   ...p.quotes.filter((q: any) => q.sentiment === 'positive'),
   ...p.quotes.filter((q: any) => q.sentiment === 'negative'),
-];
+].filter(fresh);
+const negativeQuotes = quotes.filter((q: any) => q.sentiment === 'negative').length;
 const fmt = (n: number) => n.toLocaleString('en-US');
 const abs = (path: string) => new URL(path, SITE.url).toString();
 const lower = cat.name.toLowerCase();
@@ -246,7 +258,7 @@ const jsonld = [
                   {l.quote && <span class="pq"><q>{l.quote.text}</q> <a href={l.quote.url} rel="nofollow noopener" target="_blank">r/{l.quote.subreddit} ↗</a></span>}
                 </li>
               ))}</ul>
-            : <p class="empty">Nothing stands out yet.</p>}
+            : <p class="empty">No single point of praise came up often enough to summarise.{quotes.some((q: any) => q.sentiment === 'positive') && ' See the positive comments below.'}</p>}
         </div>
         <div class="bad">
           <h2>Criticised for</h2>
@@ -257,7 +269,11 @@ const jsonld = [
                   {d.quote && <span class="pq"><q>{d.quote.text}</q> <a href={d.quote.url} rel="nofollow noopener" target="_blank">r/{d.quote.subreddit} ↗</a></span>}
                 </li>
               ))}</ul>
-            : <p class="empty">No recurring complaints.</p>}
+            : <p class="empty">
+                {p.negative > 0
+                  ? <>No single complaint came up often enough to summarise, though {fmt(p.negative)} {p.negative === 1 ? 'Redditor was' : 'Redditors were'} negative.{negativeQuotes > 0 && ' Their comments are below.'}</>
+                  : 'No Redditor counted was negative about it.'}
+              </p>}
         </div>
       </section>
     )}
