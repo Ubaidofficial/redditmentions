@@ -212,9 +212,10 @@
   },
   {
    "category": "ultrawide-monitors",
-   "match": "^lg ultragear curved gaming monitor 45gr65dc",
+   "match": "^lg ultragear curved gaming monitor 45gr65dc|^lg 45gr75dc",
    "name": "LG UltraGear 45GR65DC-B",
-   "brand": "LG"
+   "brand": "LG",
+   "why": "The archive attached the same Reddit discussion to the 45GR65DC-B and the newer 45GR75DC-B (both 45-inch 1440p UltraGear monitors): exactly 62 Redditors each, over the same dates, half the quotes shared. Redditors call either one 'the LG 45 UltraGear', so the comments cannot be split between them."
   },
   {
    "category": "ultrawide-monitors",
@@ -349,6 +350,13 @@
    "name": "Numatic Henry Quick",
    "brand": "Numatic",
    "why": "Henry Quick Pet is the Henry Quick (HVB160) sold with pet tools; Reddit discusses them as one vacuum"
+  },
+  {
+   "category": "vacuum-cleaners",
+   "match": "^riccar supralite (premium r10p|r17 premium)",
+   "name": "Riccar SupraLite Premium (R10P)",
+   "brand": "Riccar",
+   "why": "The archive gave these two listings identical data: the same 44 Redditors, the same votes, the same yearly counts and all 8 quotes, so they were two copies of one page. The SupraLite Cordless (R10CV) is a separate product and is not matched."
   },
   {
    "category": "robot-vacuums",
