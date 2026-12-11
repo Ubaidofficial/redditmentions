@@ -4,8 +4,8 @@
  "min_opinions": 25,
  "stats": {
   "products": 240,
-  "opinions": 46298,
-  "subreddits": 707
+  "opinions": 46302,
+  "subreddits": 714
  },
  "categories": [
   {
@@ -36,9 +36,9 @@
    "slug": "ultrawide-monitors",
    "name": "Ultrawide Monitors",
    "products": 40,
-   "opinions": 6426,
-   "top_pick": "LG UltraGear 45GR65DC-B",
-   "top_image": "https://m.media-amazon.com/images/I/41bkzJ4oKdL._SL500_.jpg"
+   "opinions": 6445,
+   "top_pick": "Philips 49M2C8900/00",
+   "top_image": "https://m.media-amazon.com/images/I/41ZQ0+-ttqL._SL500_.jpg"
   },
   {
    "slug": "wireless-earbuds",
@@ -52,7 +52,7 @@
    "slug": "vacuum-cleaners",
    "name": "Vacuum Cleaners",
    "products": 40,
-   "opinions": 13127,
+   "opinions": 13112,
    "top_pick": "SEBO Mechanical",
    "top_image": "https://m.media-amazon.com/images/P/B003X5UFU4.01.LZZZZZZZ.jpg"
   }
