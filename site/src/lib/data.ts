@@ -2,6 +2,7 @@
 // scripts/build_site_data.py). If it is missing, falls back to a clearly marked fixture so the
 // site still builds for development. Fixture builds are never indexable.
 import { lastModified } from './page-dates.mjs';
+import { cleanCategory } from './clean.mjs';
 
 const generated = import.meta.glob('../data/generated/*.json', { eager: true, import: 'default' }) as Record<string, any>;
 const fixture = import.meta.glob('../data/fixture/*.json', { eager: true, import: 'default' }) as Record<string, any>;
@@ -19,8 +20,12 @@ function load(name: string): any {
 
 export const meta = load('categories');
 export const categories: any[] = meta.categories;
+// Each category is cleaned once (repeated and mismatched quotes removed, see clean.mjs), the same way astro.config.mjs
+// cleans it for the sitemap, so pages and sitemap judge the same content.
+const cleaned = new Map<string, any>();
 export function getCategory(slug: string): any {
-  return load(slug);
+  if (!cleaned.has(slug)) cleaned.set(slug, cleanCategory(load(slug)));
+  return cleaned.get(slug);
 }
 
 // The day each page's content last changed ({ "/robot-vacuums/": "2026-11-25", ... }), written by

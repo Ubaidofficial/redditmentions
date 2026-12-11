@@ -160,6 +160,14 @@ sitemap allowlist, so to hold a page back from search, make it `noindex` here. `
 checks the built site against this rule.
 
 
+- **Repeated quotes are removed before any of this is judged** (`site/src/lib/clean.mjs`, applied when a category is
+  loaded, for the pages and the sitemap alike). The archive often attached one brand-wide comment ("I love my BOB")
+  to every model of a brand; each such quote now stays on the one product it names most specifically. One comment
+  never appears under two praised/criticised points, or again in "The receipts". Comparison quotes must name the other
+  product properly: a short word like "2" or "pro" counts only after the word before it in the name ("instinct 2",
+  "4 pro"), so "Instinct 3 ... Apple Watch Ultra 2" no longer counts as naming the Instinct 2 (`names_other` in the
+  builder applies the same rule). Quotes cut off mid-sentence are shown with "…". A product page left with fewer than
+  3 quotes of its own then counts as thin, below.
 - **Thin product pages** (fewer than 40 Redditors, or fewer than 3 usable quotes) are built and linked but carry
   `noindex, follow` and never go in the sitemap. Change the thresholds there.
 - **Comparison pages** (`/<category>/compare/<a>-vs-<b>/`) are built only for pairs Reddit actually compares: at least
