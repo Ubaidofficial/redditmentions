@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild the site data on your Mac and push it, so GitHub Actions deploys the site with it:
 #   ./scripts/update-data.sh
+# Any options are passed to the data builder, e.g. ./scripts/update-data.sh --ai-points (see README).
 # Run it after changing scripts/curation.json or the CSVs in output/. Code changes need no script: merging a pull
 # request into main deploys automatically.
 set -euo pipefail
@@ -11,7 +12,7 @@ git checkout main
 git pull --ff-only
 
 echo "2/3 Building the site data..."
-python3 scripts/build_site_data.py
+python3 scripts/build_site_data.py ${@+"$@"}
 
 echo "3/3 Committing and pushing the data..."
 git add site/src/data/generated site/public/_redirects

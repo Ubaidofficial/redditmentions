@@ -96,6 +96,27 @@ long retailer titles). Each rule is a regular expression tested against the prod
 After a run the builder prints "possible duplicates" it could not merge, so you can add rules for them.
 Entries that combine several products show "Includes N other variants" and list them on their page.
 
+### Filling in missing praise and complaints
+
+Some products have opinions but no summarised praise or complaints in the archive. The builder can ask Claude to
+fill only those empty sides from the product's own comments (`scripts/ai_points.py`):
+
+```bash
+pip3 install anthropic
+ant auth login            # or export ANTHROPIC_API_KEY=...
+./scripts/update-data.sh --ai-points
+```
+
+Claude proposes up to four points per side and names the comments that back each one. The builder keeps a point only
+if those comments exist, have the right sentiment (praise from positive comments, complaints from negative or neutral
+ones) and come from at least 3 different Redditors and at least 3% of the product's Redditors. The quote shown is one of
+those comments, copied unchanged. Pages with such points say so and link to the methodology.
+
+Results are cached in `output/ai_points.json` on your Mac, so later runs without `--ai-points` reuse them for free and
+re-check them against the current data. With `--ai-points`, only products that are new or whose comments changed are
+sent again; `--refresh-ai-points` re-asks for all of them. Each run prints how many products were filled and how many
+API calls it made.
+
 Products merged by a `families` rule also redirect from their old web addresses to the merged page, so links and
 search results keep working. `distinct` lists products the duplicate check flags that are really separate models
 (for example a Pro and a non-Pro version), so the build stops reporting them.
