@@ -98,23 +98,31 @@ Entries that combine several products show "Includes N other variants" and list 
 
 ### Filling in missing praise and complaints
 
-Some products have opinions but no summarised praise or complaints in the archive. The builder can ask Claude to
-fill only those empty sides from the product's own comments (`scripts/ai_points.py`):
+Some products have opinions but no summarised praise or complaints in the archive. The builder can ask an AI model
+to fill only those empty sides from the product's own comments (`scripts/ai_points.py`). With a
+[Command Code](https://commandcode.ai) API key (its Provider API needs a plan with API access, or pay-as-you-go
+credits) nothing needs installing:
 
 ```bash
-pip3 install anthropic
-ant auth login            # or export ANTHROPIC_API_KEY=...
+export COMMANDCODE_API_KEY=...     # in your terminal only; never commit it
 ./scripts/update-data.sh --ai-points
 ```
 
-Claude proposes up to four points per side and names the comments that back each one. The builder keeps a point only
+It calls `https://api.commandcode.ai/provider/v1` with the model `deepseek/deepseek-v4-flash` by default;
+`COMMANDCODE_MODEL` picks another (if the model is not accepted, the run stops and lists the ones offered). A key from
+DeepSeek's own platform works the same way with `DEEPSEEK_API_KEY` (default model `deepseek-v4-pro`). With both keys
+set, Command Code is used; `--ai-provider deepseek|commandcode|claude` chooses explicitly. Claude needs
+`pip3 install anthropic` and `ant auth login` (or `ANTHROPIC_API_KEY`).
+
+The model proposes up to four points per side and names the comments that back each one. The builder keeps a point only
 if those comments exist, have the right sentiment (praise from positive comments, complaints from negative or neutral
 ones) and come from at least 3 different Redditors and at least 3% of the product's Redditors. The quote shown is one of
 those comments, copied unchanged. Pages with such points say so and link to the methodology.
 
 Results are cached in `output/ai_points.json` on your Mac, so later runs without `--ai-points` reuse them for free and
 re-check them against the current data. With `--ai-points`, only products that are new or whose comments changed are
-sent again; `--refresh-ai-points` re-asks for all of them. Each run prints how many products were filled and how many
+sent again; `--refresh-ai-points` re-asks for all of them. A bad key or an empty balance stops the run with the
+provider's message; what was done so far stays cached. Each run prints how many products were filled and how many
 API calls it made.
 
 Products merged by a `families` rule also redirect from their old web addresses to the merged page, so links and
