@@ -38,7 +38,7 @@ What it does to the raw archive data:
     "Updated" line and dateModified in structured data. A page's date moves only when the data it shows
     changes, so rebuilding unchanged data keeps the old dates. History is kept in <data>/page_dates.json.
   * fills an empty "Praised for" / "Criticised for" side (products the archive had no summaries for) with points
-    Claude summarises from the product's own comments, each checked against the data and marked "generated"
+    an AI model (DeepSeek by default, or Claude) summarises from the product's own comments, each checked against the data and marked "generated"
     (scripts/ai_points.py). API calls happen only with --ai-points; results are kept in <data>/ai_points.json and
     reused by every later build.
 """
@@ -47,7 +47,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ai_points import fill_missing_points  # noqa: E402
+from ai_points import PROVIDERS as AI_PROVIDERS, fill_missing_points  # noqa: E402
 
 csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
 
@@ -590,9 +590,12 @@ def main():
                     help="do not ask Amazon for pictures of products that have an Amazon id but no archived photo")
     ap.add_argument("--refresh-asin-photos", action="store_true", help="forget remembered answers and ask Amazon again")
     ap.add_argument("--ai-points", action="store_true",
-                    help="ask Claude to summarise praise/complaints for products the archive has none for (billed; "
+                    help="ask an AI model to summarise praise/complaints for products the archive has none for (billed; "
                          "results are kept in output/ai_points.json and reused by every later build, see scripts/ai_points.py)")
     ap.add_argument("--refresh-ai-points", action="store_true", help="with --ai-points: summarise every such product again")
+    ap.add_argument("--ai-provider", choices=AI_PROVIDERS, default=os.environ.get("AI_PROVIDER", "deepseek"),
+                    help="model provider for --ai-points: deepseek (needs DEEPSEEK_API_KEY) or claude (default: "
+                         "$AI_PROVIDER, else deepseek)")
     ap.add_argument("--curation", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "curation.json"),
                     help="rules for dropping old products and merging product families")
     a = ap.parse_args()
@@ -795,7 +798,8 @@ def main():
         for p in ranked:
             p.pop("_by_asin", None)
         filled, called, empty = fill_missing_points(ranked, c["name"], os.path.join(a.data, "ai_points.json"),
-                                                    call=a.ai_points, refresh=a.refresh_ai_points)
+                                                    call=a.ai_points, refresh=a.refresh_ai_points,
+                                                    provider=a.ai_provider)
         ai_totals["empty"] += empty
         ai_totals["filled"] += filled
         ai_totals["called"] += called

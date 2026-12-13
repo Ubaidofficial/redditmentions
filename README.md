@@ -98,23 +98,28 @@ Entries that combine several products show "Includes N other variants" and list 
 
 ### Filling in missing praise and complaints
 
-Some products have opinions but no summarised praise or complaints in the archive. The builder can ask Claude to
-fill only those empty sides from the product's own comments (`scripts/ai_points.py`):
+Some products have opinions but no summarised praise or complaints in the archive. The builder can ask an AI model
+to fill only those empty sides from the product's own comments (`scripts/ai_points.py`). DeepSeek is the default and
+needs nothing installed, only a key from the DeepSeek platform:
 
 ```bash
-pip3 install anthropic
-ant auth login            # or export ANTHROPIC_API_KEY=...
+export DEEPSEEK_API_KEY=...        # in your terminal only; never commit it
 ./scripts/update-data.sh --ai-points
 ```
 
-Claude proposes up to four points per side and names the comments that back each one. The builder keeps a point only
+`DEEPSEEK_MODEL` (default `deepseek-v4-pro`) and `DEEPSEEK_BASE_URL` (default `https://api.deepseek.com`) switch the
+model or point it at another OpenAI-compatible endpoint. To use Claude instead: `pip3 install anthropic`,
+`ant auth login` (or `ANTHROPIC_API_KEY`), then add `--ai-provider claude`.
+
+The model proposes up to four points per side and names the comments that back each one. The builder keeps a point only
 if those comments exist, have the right sentiment (praise from positive comments, complaints from negative or neutral
 ones) and come from at least 3 different Redditors and at least 3% of the product's Redditors. The quote shown is one of
 those comments, copied unchanged. Pages with such points say so and link to the methodology.
 
 Results are cached in `output/ai_points.json` on your Mac, so later runs without `--ai-points` reuse them for free and
 re-check them against the current data. With `--ai-points`, only products that are new or whose comments changed are
-sent again; `--refresh-ai-points` re-asks for all of them. Each run prints how many products were filled and how many
+sent again; `--refresh-ai-points` re-asks for all of them. A bad key or an empty balance stops the run with the
+provider's message; what was done so far stays cached. Each run prints how many products were filled and how many
 API calls it made.
 
 Products merged by a `families` rule also redirect from their old web addresses to the merged page, so links and
