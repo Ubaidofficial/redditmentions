@@ -94,6 +94,8 @@ const quotes = [
   ...p.quotes.filter((q: any) => q.sentiment === 'negative'),
 ].filter(fresh);
 const negativeQuotes = quotes.filter((q: any) => q.sentiment === 'negative').length;
+// Points written by scripts/ai_points.py (no summary in the archive) are labelled as machine-summarised under the list.
+const generatedPoints = [...p.likes, ...p.dislikes].some((x: any) => x.generated);
 const fmt = (n: number) => n.toLocaleString('en-US');
 const abs = (path: string) => new URL(path, SITE.url).toString();
 const lower = cat.name.toLowerCase();
@@ -275,6 +277,12 @@ const jsonld = [
                   : 'No Redditor counted was negative about it.'}
               </p>}
         </div>
+      {generatedPoints && (
+        <p class="sources-note">
+          The original data had no summary of praise or complaints for the {p.name}, so these points were summarised by an
+          AI model from its Redditors' comments. Each is made by at least {fmt(Math.min(...[...p.likes, ...p.dislikes].filter((x: any) => x.generated).map((x: any) => x.count)))} different Redditors, and the quote under it is one of their comments. <a href="/methodology/">How this works</a>.
+        </p>
+      )}
       </section>
     )}
 

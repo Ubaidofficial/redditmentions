@@ -207,6 +207,7 @@ p { text-wrap: pretty; margin: 0; }
 .pair ul { list-style: none; margin: 0; padding: 0; }
 .pair li { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; padding: 15px 0; border-bottom: 1px solid var(--rule); font-size: 17px; line-height: 1.4; }
 .pair .empty { padding: 15px 0; color: var(--ink-3); }
+.pair .sources-note { grid-column: 1 / -1; margin-top: 0; }
 @media (max-width: 760px) { .pair { grid-template-columns: 1fr; gap: 40px; margin-top: 48px; } }
 .receipts { margin-top: 80px; }
 .receipts > h2 { font: 400 clamp(34px, 4.6vw, 56px)/1.02 var(--serif); letter-spacing: -.025em; padding-bottom: 14px; border-bottom: 1px solid var(--rule-strong); }
