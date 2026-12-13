@@ -1,7 +1,7 @@
 // Runs after the build and before every deploy. Reads site/dist and checks every Amazon link:
 //   * it carries the Associates tag from affiliate-tag.mjs (the single source of truth)
 //   * it is marked rel="sponsored"
-//   * no link carries a different tag, and the old archive tag (redditrecs-g-20) appears nowhere
+//   * no link carries a different tag, and no old tag (redditrecs-g-20, reddit-mentions-20) appears anywhere
 // Any problem stops the deploy, so an untagged or wrongly tagged link can never go live.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { AMAZON_TAG as tag } from '../affiliate-tag.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OLD_TAG = 'redditrecs-g-20';
+const OLD_TAGS = ['redditrecs-g-20', 'reddit-mentions-20'].filter((t) => t !== tag);
 
 function* htmlFiles(dir) {
   for (const f of readdirSync(dir)) {
@@ -28,7 +28,9 @@ let total = 0, ok = 0;
 const problems = [];
 for (const file of htmlFiles(dist)) {
   const html = readFileSync(file, 'utf8');
-  if (html.includes(OLD_TAG)) { oldTagFiles++; problems.push(`${file.slice(dist.length)}: contains the old archive tag ${OLD_TAG}`); }
+  for (const old of OLD_TAGS) {
+    if (html.includes(old)) { oldTagFiles++; problems.push(`${file.slice(dist.length)}: contains the old tag ${old}`); }
+  }
   for (const m of html.matchAll(anchor)) {
     let url;
     try { url = new URL(m[1].replace(/&amp;/g, '&')); } catch { continue; }

@@ -163,10 +163,10 @@ npm run deploy     # build, then deploy with wrangler (needs `npx wrangler login
 Environment variables (set in `site/.env` or the build environment):
 
 - The Amazon Associates tag is **not** an environment variable: it is the one line in
-  `site/affiliate-tag.mjs` (currently `reddit-mentions-20`), so a stray `.env` value cannot change it.
+  `site/affiliate-tag.mjs` (currently `askthesubs-20`), so a stray `.env` value cannot change it.
   Every Amazon link uses it, is marked `rel="sponsored"`, and the affiliate disclosure is shown.
   **Publishing stops if any Amazon link in the built site is missing the tag, carries a different one, or
-  the old archive tag `redditrecs-g-20` appears anywhere**: the check is `site/scripts/check-amazon-links.mjs`,
+  an old tag (`redditrecs-g-20`, `reddit-mentions-20`) appears anywhere**: the check is `site/scripts/check-amazon-links.mjs`,
   run by `npm run deploy` and `./scripts/publish.sh` (run it alone with `cd site && npm run check:amazon`
   after a build).
 - `PUBLIC_NOINDEX=true`: keep search engines out (previews).
