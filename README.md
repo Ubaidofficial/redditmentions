@@ -99,17 +99,20 @@ Entries that combine several products show "Includes N other variants" and list 
 ### Filling in missing praise and complaints
 
 Some products have opinions but no summarised praise or complaints in the archive. The builder can ask an AI model
-to fill only those empty sides from the product's own comments (`scripts/ai_points.py`). DeepSeek is the default and
-needs nothing installed, only a key from the DeepSeek platform:
+to fill only those empty sides from the product's own comments (`scripts/ai_points.py`). With a
+[Command Code](https://commandcode.ai) API key (its Provider API needs a plan with API access, or pay-as-you-go
+credits) nothing needs installing:
 
 ```bash
-export DEEPSEEK_API_KEY=...        # in your terminal only; never commit it
+export COMMANDCODE_API_KEY=...     # in your terminal only; never commit it
 ./scripts/update-data.sh --ai-points
 ```
 
-`DEEPSEEK_MODEL` (default `deepseek-v4-pro`) and `DEEPSEEK_BASE_URL` (default `https://api.deepseek.com`) switch the
-model or point it at another OpenAI-compatible endpoint. To use Claude instead: `pip3 install anthropic`,
-`ant auth login` (or `ANTHROPIC_API_KEY`), then add `--ai-provider claude`.
+It calls `https://api.commandcode.ai/provider/v1` with the model `deepseek/deepseek-v4-flash` by default;
+`COMMANDCODE_MODEL` picks another (if the model is not accepted, the run stops and lists the ones offered). A key from
+DeepSeek's own platform works the same way with `DEEPSEEK_API_KEY` (default model `deepseek-v4-pro`). With both keys
+set, Command Code is used; `--ai-provider deepseek|commandcode|claude` chooses explicitly. Claude needs
+`pip3 install anthropic` and `ant auth login` (or `ANTHROPIC_API_KEY`).
 
 The model proposes up to four points per side and names the comments that back each one. The builder keeps a point only
 if those comments exist, have the right sentiment (praise from positive comments, complaints from negative or neutral

@@ -22,21 +22,28 @@ re-runs the checks above against the current comments, so a point whose comments
 `python3 scripts/build_site_data.py --ai-points` to summarise products that have no cached result (or whose comments
 changed); `--refresh-ai-points` summarises every product with an empty side again.
 
-Providers (`--ai-provider`, or the AI_PROVIDER environment variable):
-  deepseek (default)  DeepSeek's OpenAI-compatible chat API, called with Python's standard library (nothing to install).
-                      Needs DEEPSEEK_API_KEY. DEEPSEEK_MODEL (default deepseek-v4-pro) and DEEPSEEK_BASE_URL (default
-                      https://api.deepseek.com) can point it at another model or another OpenAI-compatible endpoint.
-  claude              The Anthropic API (pip3 install anthropic; `ant auth login`, or ANTHROPIC_API_KEY).
+Providers (`--ai-provider`, or the AI_PROVIDER environment variable; the default "auto" uses whichever key is set):
+  commandcode  Command Code's Provider API (OpenAI-compatible), standard library only. Needs COMMANDCODE_API_KEY.
+               Default model deepseek/deepseek-v4-flash; COMMANDCODE_MODEL / COMMANDCODE_BASE_URL override.
+  deepseek     DeepSeek's own API, standard library only. Needs DEEPSEEK_API_KEY. Default model deepseek-v4-pro;
+               DEEPSEEK_MODEL / DEEPSEEK_BASE_URL override.
+  claude       The Anthropic API (pip3 install anthropic; `ant auth login`, or ANTHROPIC_API_KEY).
+If an endpoint rejects JSON mode the request is repeated without it; if it rejects the model, the run stops and lists
+the models it offers.
 Both go through the same checks, and a cached result is reused whichever provider wrote it.
 """
 import hashlib, json, math, os, re, sys, time, urllib.error, urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-PROVIDERS = ("deepseek", "claude")
 CLAUDE_MODEL = "claude-opus-5-5"
-DEEPSEEK_MODEL = "deepseek-v4-pro"
-DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+# OpenAI-compatible chat APIs: name -> (environment variable prefix, base URL, default model). The model ids and URLs
+# are the ones each provider's docs give; <PREFIX>_MODEL and <PREFIX>_BASE_URL override them.
+CHAT_PROVIDERS = {
+    "commandcode": ("COMMANDCODE", "https://api.commandcode.ai/provider/v1", "deepseek/deepseek-v4-flash"),
+    "deepseek": ("DEEPSEEK", "https://api.deepseek.com", "deepseek-v4-pro"),
+}
+PROVIDERS = ("auto", *CHAT_PROVIDERS, "claude")
 WORKERS = 4                # products summarised at once
 # Change this when the prompt or the checks change in a way that should re-summarise cached products.
 PROMPT_VERSION = "1"
@@ -157,17 +164,40 @@ class FatalAPIError(Exception):
     """An error every later request would hit too (bad key, no balance), so the run stops instead of repeating it."""
 
 
-def _deepseek_post(body, key, base):
-    req = urllib.request.Request(base.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+def _http(method, url, key, body=None, timeout=900):
+    req = urllib.request.Request(url, method=method, data=None if body is None else json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}",
+                                          "User-Agent": "askthesubs-data-builder"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+
+def _model_ids(cfg):
+    """The endpoint's model ids that look like DeepSeek (or all of them), for an "unknown model" message."""
+    try:
+        data = _http("GET", cfg["base"].rstrip("/") + "/models", cfg["key"], timeout=60)
+    except Exception:
+        return []
+    ids = sorted(str(m.get("id")) for m in data.get("data", []) if isinstance(m, dict) and m.get("id"))
+    return [i for i in ids if "deepseek" in i.lower()] or ids
+
+
+def _chat_post(body, cfg):
+    url = cfg["base"].rstrip("/") + "/chat/completions"
     for attempt in range(5):
         try:
-            with urllib.request.urlopen(req, timeout=900) as r:
-                return json.loads(r.read().decode())
+            return _http("POST", url, cfg["key"], body)
         except urllib.error.HTTPError as e:
-            detail = e.read().decode(errors="replace")[:300]
+            detail = e.read().decode(errors="replace")[:400]
             if e.code in (401, 402, 403):
-                raise FatalAPIError(f"HTTP {e.code} from {base}: {detail}") from None
+                raise FatalAPIError(f"HTTP {e.code} from {cfg['base']}: {detail}") from None
+            if e.code in (400, 404, 422) and BAD_MODEL.search(detail) and "response_format" not in detail.lower():
+                ids = _model_ids(cfg)
+                raise FatalAPIError(f"{cfg['base']} did not accept model {cfg['model']!r}: {detail}"
+                                    + (f"\nModels it offers: {', '.join(ids)}" if ids else "")
+                                    + f"\nSet {cfg['model_env']} to one of them.") from None
+            if e.code in (400, 422) and "response_format" in detail.lower() and "response_format" in body:
+                raise _NoJSONMode() from None
             if e.code in (429, 500, 502, 503, 504) and attempt < 4:
                 time.sleep(5 * 2 ** attempt)
                 continue
@@ -179,13 +209,42 @@ def _deepseek_post(body, key, base):
             raise RuntimeError(f"network error: {e}") from None
 
 
-def _deepseek_call(cfg, name, category, pool, examples):
-    """DeepSeek's proposed points in the same shape as Claude's, or None. JSON mode, two tries for an empty answer."""
-    body = {"model": cfg["model"], "max_tokens": 32000, "response_format": {"type": "json_object"},
+BAD_MODEL = re.compile(r"model\W.{0,60}(not found|not exist|invalid|unknown|unsupported|not supported|not available)"
+                       r"|(invalid|unknown|unsupported|no such)\W+model", re.I | re.S)
+
+
+class _NoJSONMode(Exception):
+    """The endpoint rejected response_format; the request is repeated without it."""
+
+
+def _parse_json(text):
+    """The JSON object in a reply, also when it is wrapped in a code fence or a sentence (no JSON mode)."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end <= start:
+            raise
+        return json.loads(text[start:end + 1])
+
+
+def _chat_call(cfg, name, category, pool, examples):
+    """Proposed points from an OpenAI-compatible chat API (DeepSeek, Command Code), or None. JSON mode when the
+    endpoint accepts it; two tries for an empty answer, which DeepSeek's docs say JSON mode can return."""
+    body = {"model": cfg["model"], "max_tokens": 32000,
             "messages": [{"role": "system", "content": SYSTEM + "\n\n" + JSON_FORMAT},
                          {"role": "user", "content": build_prompt(name, category, pool, examples)}]}
     for _ in range(2):
-        data = _deepseek_post(body, cfg["key"], cfg["base"])
+        if cfg["json_mode"]:
+            body["response_format"] = {"type": "json_object"}
+        else:
+            body.pop("response_format", None)
+        try:
+            data = _chat_post(body, cfg)
+        except _NoJSONMode:
+            cfg["json_mode"] = False  # shared by the workers: later products skip it too
+            body.pop("response_format", None)
+            data = _chat_post(body, cfg)
         choice = (data.get("choices") or [{}])[0]
         text = ((choice.get("message") or {}).get("content") or "").strip()
         if choice.get("finish_reason") == "length":
@@ -194,8 +253,8 @@ def _deepseek_call(cfg, name, category, pool, examples):
         if choice.get("finish_reason") == "content_filter":
             print(f"     {name}: the model declined (content filter); skipped", flush=True)
             return None
-        if text:  # DeepSeek's JSON mode can return only spaces; its docs say to retry
-            return json.loads(text)
+        if text:
+            return _parse_json(text)
     print(f"     {name}: empty answer twice; skipped", flush=True)
     return None
 
@@ -217,7 +276,15 @@ def _clean_raw(raw):
 
 
 def make_caller(provider):
-    """(model name, function(name, category, pool, examples) -> raw answer or None) for the chosen provider."""
+    """(model name, function(name, category, pool, examples) -> raw answer or None) for the chosen provider.
+
+    "auto" picks the first chat provider whose <PREFIX>_API_KEY is set (Command Code, then DeepSeek).
+    """
+    if provider == "auto":
+        provider = next((n for n, (prefix, _, _) in CHAT_PROVIDERS.items() if os.environ.get(f"{prefix}_API_KEY")), None)
+        if provider is None:
+            sys.exit("--ai-points needs a key: set COMMANDCODE_API_KEY or DEEPSEEK_API_KEY, "
+                     "or use --ai-provider claude (see README)")
     if provider == "claude":
         try:
             import anthropic
@@ -225,13 +292,14 @@ def make_caller(provider):
             sys.exit("--ai-provider claude needs the Anthropic SDK: pip3 install anthropic")
         client = anthropic.Anthropic()  # ANTHROPIC_API_KEY, or the profile from `ant auth login`
         return CLAUDE_MODEL, lambda *a: _claude_call(client, *a)
-    if provider == "deepseek":
-        key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    if provider in CHAT_PROVIDERS:
+        prefix, default_base, default_model = CHAT_PROVIDERS[provider]
+        key = os.environ.get(f"{prefix}_API_KEY", "").strip()
         if not key:
-            sys.exit("--ai-points with DeepSeek needs DEEPSEEK_API_KEY set in the environment (see README)")
-        cfg = {"key": key, "model": os.environ.get("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
-               "base": os.environ.get("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL)}
-        return cfg["model"], lambda *a: _deepseek_call(cfg, *a)
+            sys.exit(f"--ai-points with --ai-provider {provider} needs {prefix}_API_KEY set in the environment (see README)")
+        cfg = {"key": key, "model": os.environ.get(f"{prefix}_MODEL") or default_model, "model_env": f"{prefix}_MODEL",
+               "base": os.environ.get(f"{prefix}_BASE_URL") or default_base, "json_mode": True}
+        return cfg["model"], lambda *a: _chat_call(cfg, *a)
     sys.exit(f"unknown --ai-provider {provider!r}; choose one of {', '.join(PROVIDERS)}")
 
 
@@ -276,7 +344,7 @@ def verify(proposed, pool, redditors, terms):
     return out
 
 
-def fill_missing_points(ranked, category, cache_path, call=False, refresh=False, provider="deepseek", caller=None):
+def fill_missing_points(ranked, category, cache_path, call=False, refresh=False, provider="auto", caller=None):
     """Fill each ranked product's empty likes/dislikes side from cache, or from the model when `call` is set.
 
     Products need their private "_g" (comments) and "_terms" fields, so call this before build_site_data.py removes
