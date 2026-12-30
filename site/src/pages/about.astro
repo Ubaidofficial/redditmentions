@@ -48,7 +48,8 @@ const jsonld = [
         {categories.map((c: any, i: number) => (
           <>{i > 0 && (i === categories.length - 1 ? ' and ' : ', ')}<a href={`/${c.slug}/`}>{c.name.toLowerCase()}</a></>
         ))}.
-        Each is built from public Reddit comments collected through {meta.comments_through}. The full method, and what
+        Each is built from public Reddit comments collected through {meta.comments_through}, recovered from the archived pages of
+        redditrecs.com, a Reddit-based ranking site that closed in November 2026. The full method, and what
         the rankings cannot tell you, is on the <a href="/methodology/">method page</a>.
       </p>
 

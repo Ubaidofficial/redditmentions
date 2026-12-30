@@ -9,12 +9,18 @@
  * sitemap, because a rule change alters the sitemap without changing any page's content (and so any page date).
  * Update it whenever a change here adds pages to the sitemap or removes them.
  */
-// 2026-12-11: quotes repeated across products and comparison quotes that do not name both products are removed
-// (src/lib/clean.mjs), so pages left without enough quotes of their own drop out. Before: 2026-12-02, issue #24.
-export const SITEMAP_RULES_CHANGED = '2026-12-11';
+// 2026-12-30: MIN_REDDITORS_TO_INDEX raised from 40 to 100, so 73 product pages (and comparisons that use them) drop out.
+// Before: 2026-12-11, quotes repeated across products and comparison quotes that do not name both products removed
+// (src/lib/clean.mjs); 2026-12-02, issue #24.
+export const SITEMAP_RULES_CHANGED = '2026-12-30';
 
-/** Fewest Redditors for a product page to be indexed. */
-export const MIN_REDDITORS_TO_INDEX = 40;
+/**
+ * Fewest Redditors for a product page to be indexed. Raised from 40 to 100 on 2026-12-30: after the December 2026 core
+ * and spam updates the site's impressions fell to near zero (14 Dec) while its pages stayed indexed, so the site now
+ * offers Google only the product pages with the most evidence behind them (137 of 210). The others stay built, linked
+ * and "noindex, follow".
+ */
+export const MIN_REDDITORS_TO_INDEX = 100;
 /** Fewest usable quotes for a product page to be indexed. */
 export const MIN_QUOTES_TO_INDEX = 3;
 

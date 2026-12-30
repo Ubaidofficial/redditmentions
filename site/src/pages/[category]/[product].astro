@@ -229,7 +229,7 @@ const jsonld = [
           {(updated || (p.first_date && p.last_date)) && (
             <p class="fresh num">
               {updated && <>Updated <time datetime={updated}>{longDate(updated)}</time>{p.first_date && p.last_date ? ' · ' : ''}</>}
-              {p.first_date && p.last_date && <>Reddit comments from {monthYear(p.first_date)} to {monthYear(p.last_date)} · data through {meta.comments_through}</>}
+              {p.first_date && p.last_date && <>Reddit comments from {monthYear(p.first_date)} to {monthYear(p.last_date)} · no comments after {longDate(meta.comments_through)}</>}
             </p>
           )}
           <h1>{p.name}</h1>

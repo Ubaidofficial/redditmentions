@@ -6,7 +6,7 @@ import Thumb from '../../components/Thumb.astro';
 import PopularityPlot from '../../components/PopularityPlot.astro';
 import CategoryCard from '../../components/CategoryCard.astro';
 import { evidence } from '../../lib/format';
-import { firstFit, joinList, dataYear, monthYear, longDate, topSubreddits, phrase, clip } from '../../lib/seo';
+import { firstFit, joinList, monthYear, longDate, topSubreddits, phrase, clip } from '../../lib/seo';
 import { bestFor } from '../../lib/themes';
 import { SITE, SHOW_IMAGES, AMAZON_TAG, SEARCH_NAMES } from '../../config';
 import { categories, getCategory, meta, modifiedOn } from '../../lib/data';
@@ -97,7 +97,6 @@ for (const g of pickGroups) {
 const subs = topSubreddits(products, 3);
 const subsText = joinList(subs.map((x) => `r/${x}`));
 const updated = modifiedOn(`/${cat.slug}/`);
-const year = dataYear(meta.comments_through);
 // Freshness: what Reddit discussed most in the last 12 months of data, and the newest comment counted.
 const lastDate = products.map((p: any) => p.last_date).filter(Boolean).sort().pop() ?? null;
 const recentTop = products
@@ -108,13 +107,14 @@ const top3 = products.slice(0, 3).map((p: any) => p.name);
 // Brand Redditors were most positive about, among the most-discussed brands (needs a real sample).
 const bestBrand = [...brandBoard].filter((b) => b.opinions >= 50).sort((a, b) => b.share - a.share || b.opinions - a.opinions)[0];
 
-// Search snippet: the keyword people use ("best X reddit"), the year of the data and the top picks by name.
+// Search snippet: the keyword people use ("best X reddit") and the top picks by name. No year in the title: the data
+// stops at meta.comments_through, and a year would go stale while the data does not change.
 const title = firstFit(
   [
-    `Best ${seoName} According to Reddit (${year}): ${products.length} Ranked`,
-    `Best ${seoName} According to Reddit (${year})`,
+    `Best ${seoName} According to Reddit: ${products.length} Ranked`,
     `Best ${seoName} According to Reddit`,
-    `Best ${cat.name} According to Reddit (${year})`,
+    `Best ${seoName} According to Reddit`,
+    `Best ${cat.name} According to Reddit`,
   ],
   62,
 );
@@ -219,7 +219,7 @@ const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort()
   <div class="wrap">
     <p class="crumbs"><a href="/">Home</a> &nbsp;/&nbsp; {cat.name}</p>
     <header class="page-head">
-      <span class="kicker">{products.length} ranked · through <span style="white-space:nowrap">{meta.comments_through}</span></span>
+      <span class="kicker">{products.length} ranked · Reddit comments through <span style="white-space:nowrap">{monthYear(meta.comments_through)}</span></span>
       <p class="basis num">Based on <b>{fmt(totalOpinions)}</b> Redditors’ opinions<span class="sep"> · </span><a href="#how">How it works</a></p>
       <h1>Best {seoName} <em>according to Reddit</em></h1>
       <p class="lead">
@@ -328,12 +328,12 @@ const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort()
 
     {recentTop.length > 0 && (
       <section class="recent-top" aria-labelledby="recent-h">
-        <div class="section-head"><h2 id="recent-h">Most discussed {lower} in the last 12 months</h2><span class="kicker">To {monthYear(meta.comments_through)}</span></div>
+        <div class="section-head"><h2 id="recent-h">Most discussed {lower} in the 12 months to {monthYear(meta.comments_through)}</h2><span class="kicker">To {monthYear(meta.comments_through)}</span></div>
         <ol class="threads">
           {recentTop.map((p: any) => (
             <li>
               <a href={`/${cat.slug}/${p.slug}/`}>{p.name}</a>
-              <small class="num">{fmt(p.recent.redditors)} Redditors in the last 12 months · {p.recent.share_positive}% positive (all-time {p.share_positive}%) · ranked #{p.rank}</small>
+              <small class="num">{fmt(p.recent.redditors)} Redditors in those 12 months · {p.recent.share_positive}% positive (all-time {p.share_positive}%) · ranked #{p.rank}</small>
             </li>
           ))}
         </ol>
