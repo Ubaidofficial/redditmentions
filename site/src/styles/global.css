@@ -664,3 +664,20 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 .choose li span { font-size: 14.5px; color: var(--ink-3); }
 .choose .empty { color: var(--ink-3); padding: 10px 0; }
 @media (max-width: 760px) { .choose { grid-template-columns: 1fr; gap: 24px; } }
+
+/* Hand-researched sections (src/data/editorial/) */
+.researched { margin-top: 56px; max-width: 760px; }
+.researched > p { font: 400 17px/1.65 var(--sans); color: var(--ink-2); margin: 14px 0 0; }
+.researched .researched-links a { text-decoration: underline; text-underline-offset: 3px; }
+.researched-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 18px 0 0; font: 400 16px/1.5 var(--sans); }
+.researched-facts dt { font-weight: 600; color: var(--ink); }
+.researched-facts dd { margin: 0; color: var(--ink-2); }
+.threads-read { margin-top: 14px; font-size: 14px; }
+.threads-read summary { cursor: pointer; font-weight: 600; }
+.threads-read ul { margin: 10px 0 0; padding-left: 18px; }
+.threads-read li { margin: 6px 0; }
+.threads-read li a { text-decoration: underline; text-underline-offset: 3px; }
+.threads-read .num { color: var(--ink-3); }
+.new-model { margin-top: 28px; }
+.new-model h3 { font: 600 20px/1.3 var(--sans); }
+.new-model > p { margin: 8px 0 0; color: var(--ink-2); }

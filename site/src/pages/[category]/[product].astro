@@ -4,6 +4,8 @@ import Sentiment from '../../components/Sentiment.astro';
 import BuyButton from '../../components/BuyButton.astro';
 import Thumb from '../../components/Thumb.astro';
 import StandingStrip from '../../components/StandingStrip.astro';
+import EditorialQuotes from '../../components/EditorialQuotes.astro';
+import { paragraphs } from '../../lib/editorial.mjs';
 import { evidence } from '../../lib/format';
 import { firstFit, joinList, phrase, monthYear, longDate, searchName } from '../../lib/seo';
 import { SITE, SHOW_IMAGES, AMAZON_TAG } from '../../config';
@@ -248,6 +250,25 @@ const jsonld = [
       <StandingStrip products={cat.products} product={p} categoryName={cat.name} />
       {p.asin && <div class="pactions"><BuyButton asin={p.asin} />{AMAZON_TAG && <span class="aff">Affiliate link: we may earn a commission if you buy, at no extra cost to you.</span>}</div>}
     </header>
+
+    {p.editorial && (
+      <section class="researched" aria-labelledby="researched-h">
+        <div class="section-head"><h2 id="researched-h">What current threads say about the {p.name}</h2><span class="kicker">Researched {longDate(p.editorial.researched_on)}</span></div>
+        {paragraphs(p.editorial.verdict).map((t) => <p>{t}</p>)}
+        {(p.editorial.best_for || p.editorial.watch_out) && (
+          <dl class="researched-facts">
+            {p.editorial.best_for && <><dt>Best for</dt><dd>{p.editorial.best_for}</dd></>}
+            {p.editorial.watch_out && <><dt>Watch out for</dt><dd>{p.editorial.watch_out}</dd></>}
+          </dl>
+        )}
+        <EditorialQuotes quotes={p.editorial.quotes} />
+        <p class="sources-note">
+          Researched by {p.editorial.researched_by} on {longDate(p.editorial.researched_on)} from current Reddit threads
+          (<a href={`/${cat.slug}/#researched-h`}>threads read</a>). Written by hand, unlike the counts above, which stop at
+          {' '}{longDate(meta.comments_through)}. <a href="/methodology/#researched">How we research</a>.
+        </p>
+      </section>
+    )}
 
     {(p.likes.length > 0 || p.dislikes.length > 0) && (
       <section class="pair">

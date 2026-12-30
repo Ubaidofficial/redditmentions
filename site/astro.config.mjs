@@ -5,6 +5,8 @@ import { loadEnv } from 'vite';
 import { isIndexablePath, SITEMAP_RULES_CHANGED } from './src/lib/indexing.mjs';
 import { lastModified } from './src/lib/page-dates.mjs';
 import { cleanCategory } from './src/lib/clean.mjs';
+import { applyEditorial, editorialPageDates, mergePageDates } from './src/lib/editorial.mjs';
+import { readEditorialFiles } from './src/lib/editorial-files.mjs';
 
 const SITE_URL = 'https://askthesubs.com';
 
@@ -14,11 +16,13 @@ const SITE_URL = 'https://askthesubs.com';
 // (issue #24); pages are now held back from search only through the robots rule, never by the sitemap alone.
 const GEN = new URL('./src/data/generated/', import.meta.url);
 const CATEGORIES = new Map();
+// Hand-researched verdicts (src/data/editorial/), attached the same way src/lib/data.ts does for the pages.
+const EDITORIAL = readEditorialFiles();
 if (existsSync(GEN)) {
   for (const f of readdirSync(GEN)) {
     if (!f.endsWith('.json') || f === 'categories.json' || f === 'page_dates.json' || f.endsWith('.comparisons.json')) continue;
     const cat = JSON.parse(readFileSync(new URL(f, GEN), 'utf8'));
-    if (cat.slug && Array.isArray(cat.products)) CATEGORIES.set(cat.slug, cleanCategory(cat));
+    if (cat.slug && Array.isArray(cat.products)) CATEGORIES.set(cat.slug, applyEditorial(cleanCategory(cat), EDITORIAL.get(cat.slug)));
   }
 }
 // Pages built with "noindex,nofollow" everywhere (PUBLIC_NOINDEX=true, or the sample fixture when there is no
@@ -30,7 +34,11 @@ const SITE_NOINDEX = (process.env.PUBLIC_NOINDEX ?? env.PUBLIC_NOINDEX) === 'tru
 // in src/lib/page-dates.mjs), used as the sitemap's <lastmod>. Pages with no recorded date get no <lastmod> rather than
 // the build date, which search engines learn to ignore.
 const DATES_FILE = new URL('page_dates.json', GEN);
-const PAGE_DATES = existsSync(DATES_FILE) ? JSON.parse(readFileSync(DATES_FILE, 'utf8')) : {};
+// Researched pages are dated by the later of their data date and their research date (src/lib/editorial.mjs).
+const PAGE_DATES = [...CATEGORIES.keys()].reduce(
+  (dates, slug) => mergePageDates(dates, editorialPageDates(slug, EDITORIAL.get(slug))),
+  existsSync(DATES_FILE) ? JSON.parse(readFileSync(DATES_FILE, 'utf8')) : {},
+);
 const withLastmod = (item) => {
   const date = lastModified(new URL(item.url).pathname, PAGE_DATES);
   return date ? { ...item, lastmod: date } : item;

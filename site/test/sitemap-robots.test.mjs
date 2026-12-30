@@ -8,6 +8,8 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITEMAP_RULES_CHANGED } from '../src/lib/indexing.mjs';
 import { lastModified } from '../src/lib/page-dates.mjs';
+import { editorialPageDates, mergePageDates } from '../src/lib/editorial.mjs';
+import { readEditorialFiles } from '../src/lib/editorial-files.mjs';
 
 const SITE_URL = 'https://askthesubs.com';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -69,7 +71,9 @@ test('sitemap lists exactly the pages whose robots meta says index', () => {
 });
 
 test('each sitemap URL carries the lastmod recorded for its content', () => {
-  const dates = existsSync(DATES) ? JSON.parse(readFileSync(DATES, 'utf8')) : {};
+  // Researched pages are dated by the later of their data date and their research date, as in astro.config.mjs.
+  let dates = existsSync(DATES) ? JSON.parse(readFileSync(DATES, 'utf8')) : {};
+  if (existsSync(DATES)) for (const [slug, ed] of readEditorialFiles()) dates = mergePageDates(dates, editorialPageDates(slug, ed));
   for (const [url, lastmod] of sitemapEntries()) {
     const expected = lastModified(new URL(url).pathname, dates);
     assert.equal(lastmod, expected, `${url}: <lastmod> ${lastmod}, page_dates.json and page-dates.mjs say ${expected}`);
