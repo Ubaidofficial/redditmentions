@@ -5,12 +5,14 @@ import BuyButton from '../../components/BuyButton.astro';
 import Thumb from '../../components/Thumb.astro';
 import PopularityPlot from '../../components/PopularityPlot.astro';
 import CategoryCard from '../../components/CategoryCard.astro';
+import EditorialQuotes from '../../components/EditorialQuotes.astro';
 import { evidence } from '../../lib/format';
 import { firstFit, joinList, monthYear, longDate, topSubreddits, phrase, clip } from '../../lib/seo';
 import { bestFor } from '../../lib/themes';
 import { SITE, SHOW_IMAGES, AMAZON_TAG, SEARCH_NAMES } from '../../config';
 import { categories, getCategory, meta, modifiedOn } from '../../lib/data';
 import { isIndexedComparison, isThinProduct } from '../../lib/indexing.mjs';
+import { paragraphs } from '../../lib/editorial.mjs';
 
 export function getStaticPaths() {
   return categories.map((c: any) => ({ params: { category: c.slug } }));
@@ -214,6 +216,9 @@ const jsonld = [
 const disc = cat.discussions && cat.discussions.top?.length ? cat.discussions : null;
 const topQuote = (p: any) => p.quotes?.find((q: any) => q.sentiment === 'positive') ?? p.quotes?.[0] ?? null;
 const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort() as string[];
+// Hand-researched summary, verdicts and newer models (src/data/editorial/), or null.
+const ed = cat.editorial ?? null;
+const researchedProducts = products.filter((p: any) => p.editorial);
 ---
 <Base title={title} description={description} jsonld={jsonld} pageType="CollectionPage">
   <div class="wrap">
@@ -235,6 +240,25 @@ const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort()
       )}
       <p class="tldr"><b>Short answer:</b> {summary}</p>
     </header>
+
+    {ed && (
+      <section class="researched" aria-labelledby="researched-h">
+        <div class="section-head"><h2 id="researched-h">What current Reddit threads say</h2><span class="kicker">Researched {longDate(ed.researched_on)}</span></div>
+        {paragraphs(ed.summary).map((t) => <p>{t}</p>)}
+        {researchedProducts.length > 0 && (
+          <p class="researched-links">Verdicts from this research: {researchedProducts.map((p: any, i: number) => <>{i > 0 && ', '}<a href={`/${cat.slug}/${p.slug}/`}>{p.name}</a></>)}.</p>
+        )}
+        <p class="sources-note">
+          Researched by {ed.researched_by} on {longDate(ed.researched_on)}, by reading {ed.threads.length} Reddit threads. This
+          section is written by hand. The rankings below come from comments through {monthYear(meta.comments_through)} and
+          are not updated by it. <a href="/methodology/#researched">How we research</a>.
+        </p>
+        <details class="threads-read">
+          <summary>Threads read ({ed.threads.length})</summary>
+          <ul>{ed.threads.map((t: any) => <li><a href={t.url} rel="nofollow noopener" target="_blank">{t.title}</a> <span class="num">r/{t.subreddit} · {longDate(t.date)}</span></li>)}</ul>
+        </details>
+      </section>
+    )}
 
     <div class="answer">
       {picks.map((k) => (
@@ -265,6 +289,23 @@ const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort()
           ))}
         </ol>
         <p class="sources-note"><a href="#products">See all {products.length} ranked</a>. Praise and complaints are each product's most frequent point on Reddit.</p>
+      </section>
+    )}
+
+    {ed && ed.new_products.length > 0 && (
+      <section class="researched new-models" aria-labelledby="new-h">
+        <div class="section-head"><h2 id="new-h">Newer {lower} Redditors are discussing</h2><span class="kicker">Not yet scored</span></div>
+        <p class="sources-note">
+          These came up in the threads read on {longDate(ed.researched_on)} but have too few opinions in our data to be scored
+          or ranked, so they have no score.
+        </p>
+        {ed.new_products.map((n: any) => (
+          <div class="new-model">
+            <h3>{n.name}</h3>
+            {paragraphs(n.note).map((t) => <p>{t}</p>)}
+            <EditorialQuotes quotes={n.quotes} />
+          </div>
+        ))}
       </section>
     )}
 

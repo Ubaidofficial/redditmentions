@@ -1,0 +1,30 @@
+{
+  "researched_on": "2026-12-20",
+  "researched_by": "Your Name",
+  "summary": "A few sentences on what current threads agree on for this category: which models people recommend now, what changed in the past year, and the questions people keep asking.\n\nA second paragraph if needed. Write it from the threads you read, in your own words.",
+  "threads": [
+    { "title": "Which one should I buy in 2026?", "url": "https://www.reddit.com/r/examplesub/comments/abc123/which_one_should_i_buy_in_2026/", "subreddit": "examplesub", "date": "2026-11-02" },
+    { "title": "Six months with product A", "url": "https://www.reddit.com/r/examplesub/comments/abc124/six_months_with_product_a/", "subreddit": "examplesub", "date": "2026-10-15" },
+    { "title": "Product A vs Product B", "url": "https://www.reddit.com/r/anothersub/comments/abc125/product_a_vs_product_b/", "subreddit": "anothersub", "date": "2026-09-30" }
+  ],
+  "products": {
+    "example-product-a": {
+      "verdict": "Who it suits, what people praise most, the common complaints, and whether opinion has shifted since the counts above were collected.",
+      "best_for": "People who want X without paying for Y.",
+      "watch_out": "Battery complaints after the latest firmware update.",
+      "quotes": [
+        { "text": "A short excerpt, copied exactly from the comment.", "url": "https://www.reddit.com/r/examplesub/comments/abc124/six_months_with_product_a/def456/", "subreddit": "examplesub", "date": "2026-10-16", "sentiment": "positive" }
+      ]
+    }
+  },
+  "new_products": [
+    {
+      "name": "Example Product D",
+      "brand": "Example",
+      "note": "Released in 2026 and recommended in several threads as the replacement for Product A. Too new to have been scored.",
+      "quotes": [
+        { "text": "Another short excerpt.", "url": "https://www.reddit.com/r/anothersub/comments/abc125/product_a_vs_product_b/ghi789/", "subreddit": "anothersub", "date": "2026-10-01" }
+      ]
+    }
+  ]
+}
