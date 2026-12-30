@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { SITE, AMAZON_TAG } from '../config';
 import { meta } from '../lib/data';
+import { longDate } from '../lib/seo';
 
 const abs = (path: string) => new URL(path, SITE.url).toString();
 const jsonld = {
@@ -21,9 +22,14 @@ const jsonld = {
 
       <h2>Where the data comes from</h2>
       <p>
-        The rankings are built from public Reddit comments about each product, collected through {meta.comments_through}.
-        Opinions in those comments were extracted and labelled positive, neutral or negative by an automated process. We
-        have not checked every label by hand, so some will be wrong.
+        The Reddit comments behind these rankings, the positive, neutral or negative label on each opinion, and most of
+        the "Praised for" and "Criticised for" points come from
+        redditrecs.com, a site that ranked products from Reddit comments until it closed in November 2026. We recovered
+        its public pages from the Internet Archive's Wayback Machine. From that data we count each Redditor once per
+        product, merge duplicate listings, remove quotes that repeat across products or do not name the product, and
+        score and rank the products ourselves. The comments run through {longDate(meta.comments_through)}, and no newer
+        comments have been added yet. The labels were made by an automated process and have not all been checked by
+        hand, so some will be wrong.
       </p>
 
       <h2>How a product is scored</h2>
@@ -48,7 +54,7 @@ const jsonld = {
       <h2>Praise and complaints</h2>
       <p>
         The "Praised for" and "Criticised for" points on each product page summarise what Redditors say most often. Most
-        come from summaries in the original data. Where that data had none for a product, an AI language model read all of
+        come from redditrecs.com's summaries. Where those had none for a product, an AI language model read all of
         the product's comments and proposed points, each citing the comments that make it. We publish a point only if
         at least 3 different Redditors (and at least 3% of the product's Redditors) make it in comments with the right
         sentiment, and the quote shown under it is one of those comments, copied unchanged. These pages say so under the

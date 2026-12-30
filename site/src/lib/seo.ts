@@ -26,11 +26,6 @@ export function phrase(title: string): string {
   return title.trim().replace(/[.!]+$/, '').toLowerCase();
 }
 
-/** The year of the newest comments, e.g. "2026" from "2026-06-20". */
-export function dataYear(commentsThrough: string): string {
-  return String(commentsThrough).slice(0, 4);
-}
-
 /** "Jun 2026" from "2026-06-20". */
 export function monthYear(date: string): string {
   const m = /^(\d{4})-(\d{2})/.exec(String(date || ''));
